@@ -31,7 +31,7 @@ const TOOLS: {
     id: "signal-read",
     toolName: "Reading your bylaws and 2026 proxy on EDGAR",
     toolKind: "web_fetch",
-    detail: "Article II, Section 8 hasn't changed since 2008. The nomination window opens Jan 8.",
+    detail: "Article II, Section 8 hasn't changed since 2021. The nomination window opens Jan 8.",
   },
   {
     id: "signal-policies",

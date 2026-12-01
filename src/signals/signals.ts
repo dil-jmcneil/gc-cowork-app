@@ -11,7 +11,7 @@ export const ATG_RULING: Signal = {
   id: "atg-v-lane",
   title: "Delaware ruling on advance notice bylaws",
   summary:
-    `In ATG v. Lane, the Court of Chancery held that a board can enforce only what its advance notice bylaw states: it "cannot … enforce a requirement that a bylaw does not contain." ${COMPANY.possessive} Article II, Section 8 hasn't changed since its 2021 IPO, and the 2027 nomination window opens Jan 8.`,
+    `In ATG v. Lane, the Court of Chancery held that a board can enforce only what its advance notice bylaw states: it "cannot … enforce a requirement that a bylaw does not contain." ${COMPANY.possessive} Article II, Section 8 hasn't changed since 2021, and the 2027 nomination window opens Jan 8.`,
   source: "Delaware Court of Chancery",
   sourceUrl: "https://www.courts.delaware.gov/opinions/download.aspx?id=400580",
   citation: "ATG Capital Opportunities Fund LP v. Lane, C.A. No. 2026-0447-LWW",
@@ -46,7 +46,7 @@ export const ATG_RULING: Signal = {
     brief: {
       headline: `Delaware's ATG ruling exposes gaps in ${COMPANY.possessive} nomination bylaw.`,
       support: [
-        "Article II, Section 8 hasn't changed since its 2021 IPO, and the 2027 nomination window opens Jan 8.",
+        "Article II, Section 8 hasn't changed since 2021, and the 2027 nomination window opens Jan 8.",
         "Cowork suggests getting counsel's view, then amending the bylaw before the window opens.",
       ],
     },
