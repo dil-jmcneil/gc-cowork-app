@@ -29,15 +29,15 @@ test("new signals stay out of the focus table", () => {
 
 test("a signal's workstream puts its tasks that need you in the focus table", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
-  expect(review.title).toBe("Confirm who built the AI assistant");
+  const review = rows.find((r) => r.id === "eu-ai-act-marking:role")!;
+  expect(review.title).toBe(EU_AI_ACT.plan.tasks[0].description);
   expect(review.source).toEqual({ name: "EU AI marking readiness", kind: "Workstream" });
   expect(review.owner).toBe("Chris Okafor");
   expect(review.status).toEqual({ label: "Needs your review", color: "warning" });
   expect(review.action).toEqual({
     kind: "review",
     label: "Review",
-    href: "/workstreams/eu-ai-act-marking?task=provider",
+    href: "/workstreams/eu-ai-act-marking?task=role",
   });
 });
 
@@ -112,7 +112,7 @@ test("a new signal's card shows its time sensitivity and a one-sentence summary"
 
 test("a focus row carries when its task last changed", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
+  const review = rows.find((r) => r.id === "eu-ai-act-marking:role")!;
   expect(review.updatedAt).toBe("2026-11-23T16:20:00.000Z");
   for (const row of rows) expect(row.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });

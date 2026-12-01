@@ -1,5 +1,5 @@
 import { EU_AI_ACT } from "@/signals/euAiAct";
-import { ATG_RULING } from "@/signals/signals";
+import { SHARED_RULES } from "@/signals/sharedRules";
 import { LOGGED_IN_USER } from "@/user";
 
 import { ownerFromEntry } from "./people";
@@ -7,15 +7,12 @@ import { assignmentEmail, ownerReply } from "./threadMessages";
 import type { Workstream, WorkstreamTask } from "./workstream";
 import { COMPANY } from "@/company/company";
 
-/** Plan-wide rules that fit any workstream, borrowed from the ATG plan. */
-const SHARED_RULE_IDS = ["follow-up", "more-time", "wrong-owner", "stuck"];
-
 const STARTED_AT = "2026-11-18T15:00:00.000Z";
 const CHRIS_REPLIED_AT = "2026-11-23T16:20:00.000Z";
 
 /** Where each task stands on the day the demo opens. */
 const PROGRESS: Record<string, Partial<WorkstreamTask>> = {
-  provider: {
+  role: {
     status: "In progress",
     awaitingReview: true,
     reviewPrompt: `Review Chris's answer: ${COMPANY.name} built the AI assistant, so the marking is ${COMPANY.possessive} job.`,
@@ -50,7 +47,7 @@ function euAiActWorkstream(): Workstream {
       ...PROGRESS[t.id],
     };
     const history = [assignmentEmail(task, STARTED_AT)];
-    if (t.id === "provider") history.push(ownerReply(owner, CHRIS_REPLY, CHRIS_REPLIED_AT));
+    if (t.id === "role") history.push(ownerReply(owner, CHRIS_REPLY, CHRIS_REPLIED_AT));
     return { ...task, history };
   });
 
@@ -64,7 +61,7 @@ function euAiActWorkstream(): Workstream {
     plan: {
       proposedApproach: plan.approach,
       status: "accepted",
-      rules: ATG_RULING.plan!.rules.filter((r) => SHARED_RULE_IDS.includes(r.id)),
+      rules: SHARED_RULES,
       tasks,
     },
   };

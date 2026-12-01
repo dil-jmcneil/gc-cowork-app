@@ -2,6 +2,7 @@ import { signalType } from "@/signals/signal";
 import { EU_AI_ACT } from "@/signals/euAiAct";
 import { ATG_RULING } from "@/signals/signals";
 import { COMPANY } from "@/company/company";
+import { formatShortDate } from "@/workstreams/taskStatus";
 
 export type AttentionItem = {
   id: string;
@@ -40,8 +41,8 @@ export const ATTENTION_ITEMS: AttentionItem[] = [
     badge: "New",
     title: EU_AI_ACT.title,
     summary: EU_AI_ACT.summary,
-    brief: `EU rules now require marking AI-generated content, which covers ${COMPANY.possessive} AI assistant from Dec 2.`,
-    relatedPolicy: "AI Act Article 50(2): marking AI-generated content",
-    whySurfaced: `Surfaced because ${COMPANY.possessive} software has an AI assistant that generates text and images for EU customers.`,
+    brief: `EU rules now require marking AI-generated content, which covers ${COMPANY.possessive} AI use from ${formatShortDate(EU_AI_ACT.deadlines[0].date)}.`,
+    relatedPolicy: `AI Act ${COMPANY.ai.article}: marking AI-generated content`,
+    whySurfaced: `Surfaced because ${COMPANY.ai.use.replace(/\.$/, "")}, and the EU rule covers that.`,
   },
 ];

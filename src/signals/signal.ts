@@ -17,6 +17,9 @@ export type SignalDeadline = {
   description?: string;
 };
 
+/** The kind of colleague a task needs, so the owner can be picked by role. */
+export type CollaboratorRole = "Privacy" | "Product" | "Engineering" | "Board and governance" | "Finance" | "Other";
+
 /** A task Cowork proposes when a workstream is drafted from the signal. */
 export type TaskTemplate = {
   /** Stable within the signal, so stories can find the task again. */
@@ -28,6 +31,8 @@ export type TaskTemplate = {
   ownerEmail: string;
   /** People kept informed, by email. */
   ccEmails: string[];
+  /** The kind of colleague the task needs. */
+  role?: CollaboratorRole;
   /** ISO date, yyyy-mm-dd. */
   due: string;
   /** The template id of a task that has to finish first. */
