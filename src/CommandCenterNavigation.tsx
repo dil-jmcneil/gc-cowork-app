@@ -1,4 +1,4 @@
-import { Box, InputAdornment, TextField, Typography, useTheme } from "@mui/material";
+import { Badge, Box, InputAdornment, TextField, Typography, useTheme } from "@mui/material";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { NavLink as RouterNavLink, useNavigate } from "react-router";
 
@@ -340,25 +340,15 @@ function NavSearchField({
   );
 }
 
-/** A small dot that says a new signal is waiting. */
-function NewSignalDot({ slot, overlay = false }: { slot?: string; overlay?: boolean }) {
-  const { tokens } = useTheme();
+/**
+ * The Atlas Badge's small red dot, standalone beside the Signals label: a new
+ * signal is waiting. Its accessible name says so, since the dot has no text.
+ */
+function NewSignalDot({ slot }: { slot?: string }) {
   return (
-    <Box
-      component="span"
-      slot={slot}
-      role="img"
-      aria-label="New signal"
-      sx={{
-        display: "inline-block",
-        width: 8,
-        height: 8,
-        borderRadius: "50%",
-        flexShrink: 0,
-        bgcolor: tokens.semantic.color.status.error.text.value,
-        ...(overlay ? { position: "absolute", top: 4, right: 4 } : {}),
-      }}
-    />
+    <Box component="span" slot={slot} role="img" aria-label="New signal" sx={{ display: "inline-flex", width: 8, height: 8 }}>
+      <Badge variant="dot" sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }} />
+    </Box>
   );
 }
 
@@ -371,7 +361,7 @@ function CommandCenterCompactNavButton({
   label: string;
   icon: ReactNode;
   onClick: () => void;
-  /** Shows the new-signal dot on the icon. */
+  /** Shows the Atlas Badge dot at the icon's top right. */
   dot?: boolean;
 }) {
   const { tokens } = useTheme();
@@ -383,7 +373,6 @@ function CommandCenterCompactNavButton({
       aria-label={label}
       title={label}
       sx={{
-        position: "relative",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -401,8 +390,9 @@ function CommandCenterCompactNavButton({
         },
       }}
     >
-      {icon}
-      {dot ? <NewSignalDot overlay /> : null}
+      <Badge variant="dot" invisible={!dot}>
+        {icon}
+      </Badge>
     </Box>
   );
 }
