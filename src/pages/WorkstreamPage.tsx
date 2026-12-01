@@ -56,6 +56,8 @@ import { useWorkstreamStore } from "@/workstreams/workstreamStore";
 import { hasPlan, RELEVANCE_LABEL, shownRelevance, type PlannedSignal, type Signal } from "@/signals/signal";
 import { SIGNALS } from "@/signals/signals";
 import { SPACE } from "@/lib/layout";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
+import { suggestedOwners } from "@/workstreams/suggestedOwners";
 import { COMPANY } from "@/company/company";
 
 /**
@@ -284,11 +286,9 @@ function DraftWorkstream({ signal }: { signal: PlannedSignal }) {
   );
   const chatId = draftChatId(signal.id);
   const missingOwners = unassignedCount(draft.plan.tasks);
-  // Demo: the owners the story is written for pre-fill the owner form.
-  const demoOwners = useMemo(
-    () => Object.fromEntries(draftWorkstreamFromSignal(signal).plan.tasks.map((t) => [t.id, t.delegate])),
-    [signal],
-  );
+  // Pre-fill, not pre-assign: collaborators by role, then the demo cast, fill the owner form.
+  const collaborators = useOnboardingStore((s) => s.collaborators);
+  const demoOwners = useMemo(() => suggestedOwners(signal, collaborators), [signal, collaborators]);
 
   useEffect(() => seedDraftChat(signal, signal.plan.tasks.length), [signal]);
 

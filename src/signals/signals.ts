@@ -56,6 +56,7 @@ export const ATG_RULING: PlannedSignal = {
     tasks: [
       {
         id: "counsel",
+        role: "Other",
         description: "Evaluate the ruling",
         doneWhen:
           `Peter confirms whether the ruling affects ${COMPANY.possessive} bylaws, with counsel's memo and draft text in hand.`,
@@ -65,6 +66,7 @@ export const ATG_RULING: PlannedSignal = {
       },
       {
         id: "prepare",
+        role: "Board and governance",
         description: "Prepare the change",
         doneWhen:
           "The amendment and the updated nominee questionnaire are on the Governance Committee's Dec 15 agenda, and Peter confirms the agenda.",
@@ -75,6 +77,7 @@ export const ATG_RULING: PlannedSignal = {
       },
       {
         id: "adopt",
+        role: "Board and governance",
         description: "Adopt and disclose the amendment",
         doneWhen:
           "The board has adopted it, the 8-K under Item 5.03 is on EDGAR, and the website shows the new bylaws. Peter confirms the filing.",
@@ -85,6 +88,7 @@ export const ATG_RULING: PlannedSignal = {
       },
       {
         id: "watch",
+        role: "Board and governance",
         description: "Watch the nomination window",
         doneWhen:
           "The window closed on Feb 6, every notice that came in was reviewed under the new process, and Peter closes the signal.",

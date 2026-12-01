@@ -1,4 +1,5 @@
 import { COMPANY, companyEmail } from "@/company/company";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
 
 export type OwnerKind = "directory" | "email" | "slack" | "teams";
 
@@ -109,7 +110,7 @@ export type OwnerEntry = { name: string; email: string };
 
 /** Email domains that count as inside the company. */
 export function companyDomains(): string[] {
-  return [COMPANY.domain];
+  return [COMPANY.domain, ...useOnboardingStore.getState().extraDomains];
 }
 
 /**
