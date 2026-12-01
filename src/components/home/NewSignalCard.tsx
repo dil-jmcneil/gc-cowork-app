@@ -1,5 +1,6 @@
 import InfoIcon from "@diligentcorp/atlas-react-bundle/icons/Info";
 import MoreIcon from "@diligentcorp/atlas-react-bundle/icons/More";
+import ProductUpdatesIcon from "@diligentcorp/atlas-react-bundle/icons/ProductUpdates";
 import SnoozeIcon from "@diligentcorp/atlas-react-bundle/icons/Snooze";
 import TrashIcon from "@diligentcorp/atlas-react-bundle/icons/Trash";
 import {
@@ -18,11 +19,10 @@ import {
 } from "@mui/material";
 import { useState, type MouseEvent } from "react";
 
-import { SignalTypeIcon } from "@/components/signals/SignalTypeIcon";
 import type { NewSignal } from "@/home/attentionRows";
 import { SPACE } from "@/lib/layout";
 
-/** The card's header names the type in Title Case: "Court ruling" reads "Court Ruling". */
+/** The header names the type in Title Case: "Court ruling" reads "Court Ruling". */
 const titleCase = (text: string) => text.replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Stops a click on an inner control from also opening the card. */
@@ -32,8 +32,8 @@ const inner = (handler?: () => void) => (e: MouseEvent) => {
 };
 
 /**
- * One new signal, kept compact: a header row ("New Signal - Court Ruling" and who issued
- * it, with the act-by badge at the right), then its title over one sentence
+ * One new signal, kept compact: a header row ("New Signal · Court Ruling ·
+ * Delaware Court of Chancery", with the act-by badge at the right), then its title over one sentence
  * (what it is, why it matters to Acme, the key date). The whole card opens it,
  * and so does View, the keyboard path; the menu snoozes it until next Monday
  * or dismisses it.
@@ -91,17 +91,21 @@ export function NewSignalCard({
                 gap={SPACE.pair}
                 sx={{ color: tokens.semantic.color.status.notification.text.value }}
               >
-                <SignalTypeIcon type={signal.source.kind} />
+                <ProductUpdatesIcon aria-hidden style={{ width: 16, height: 16, flexShrink: 0 }} />
                 <Typography variant="body1" sx={{ color: "inherit", fontWeight: tokens.semantic.fontWeight.bold.value }}>
-                  New Signal - {titleCase(signal.source.kind)}
+                  New Signal
                 </Typography>
               </Stack>
-              <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
-                ·
-              </Typography>
-              <Typography variant="body1" sx={{ color: "inherit" }}>
-                {signal.source.name}
-              </Typography>
+              {[titleCase(signal.source.kind), signal.source.name].map((part) => (
+                <Stack key={part} direction="row" alignItems="center" gap={SPACE.item}>
+                  <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
+                    ·
+                  </Typography>
+                  <Typography variant="body1" sx={{ color: "inherit" }}>
+                    {part}
+                  </Typography>
+                </Stack>
+              ))}
             </Stack>
             <StatusIndicator color={signal.priority.color} label={signal.priority.label} />
           </Stack>
