@@ -60,8 +60,11 @@ describe("public path (Coursera)", () => {
   test("walks from the company card to the signal and creates the workstream", async () => {
     const s = await load("coursera");
     const welcome = s.welcomeParts(s.COMPANY);
-    expect(welcome).toHaveLength(3);
-    const company = expectCard(welcome[2], "company-");
+    expect(welcome).toHaveLength(2);
+    expect(textOf(welcome[0])).toMatch(/^### Welcome to Diligent Cowork\n\n/);
+    expect(textOf(welcome[0])).toContain("Coursera");
+    expect(textOf(welcome[0])).toContain("project or a review");
+    const company = expectCard(welcome[1], "company-");
     expect(JSON.stringify(company)).toContain("NYSE: COUR");
 
     const confirmed = s.onboardingStep(ev("confirm_company"), NOW);
@@ -108,7 +111,7 @@ describe("private path (Vox Media)", () => {
   test("answers all four questions and plays them back", async () => {
     const s = await load("vox");
     const welcome = s.welcomeParts(s.COMPANY);
-    const offer = expectCard(welcome[2], "questions-");
+    const offer = expectCard(welcome[1], "questions-");
     expect(buttons(offer).map((b) => b.label)).toEqual(["Answer 4 questions", "Skip for now"]);
 
     const q1 = s.onboardingStep(ev("answer_questions"), NOW);
@@ -251,6 +254,6 @@ describe("private path (Vox Media)", () => {
     const all = JSON.stringify(replies);
     expect(all).not.toMatch(/Coursera/);
     expect(all).toContain("Vox Media");
-    expect(textOf(replies[2])).toContain("Vox Media");
+    expect(textOf(replies[1])).toContain("Vox Media");
   });
 });

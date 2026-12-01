@@ -45,7 +45,7 @@ export type OnboardingStepResult = { userText: string; reply?: CannedReply; navi
 
 const card = (text: string, surface: A2uiSurface): CannedReply => ({ text, parts: [{ type: "a2ui", surface }] });
 
-/** The three welcome messages. The last carries the step-2 card for the company's path. */
+/** The welcome: a headed hello, then the step-2 card for the company's path. */
 export function welcomeParts(company: Company): CannedReply[] {
   const last = company.isPublic
     ? card("First, let's make sure I know your company.", companyCard(company))
@@ -54,8 +54,10 @@ export function welcomeParts(company: Company): CannedReply[] {
         questionOffer(company),
       );
   return [
-    `I watch for new laws, rulings and regulations that affect ${company.name}, and turn each one into a plan you can assign and track.`,
-    "You can also bring me your own work, like a project or a review, and I'll plan and run it the same way.",
+    [
+      "### Welcome to Diligent Cowork",
+      `I keep watch for new laws, rulings and regulations that affect ${company.name}, and turn each one into a plan you can assign and track. Got a project or a review of your own? Bring it to me and I'll run it the same way.`,
+    ].join("\n\n"),
     last,
   ];
 }

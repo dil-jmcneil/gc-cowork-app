@@ -69,7 +69,7 @@ function mount() {
 test("StrictMode creates one Getting started chat and one welcome", () => {
   const el = mount();
   expect(useChatStore.getState().chats.filter((c) => c.title === ONBOARDING_CHAT_TITLE)).toHaveLength(1);
-  expect(el.textContent!.split("I watch for new laws").length - 1).toBe(1);
+  expect(el.textContent!.split("Welcome to Diligent Cowork").length - 1).toBe(1);
 });
 
 test("has no navigation landmark", () => {
