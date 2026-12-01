@@ -1,4 +1,5 @@
 import {
+  Button,
   Dialog,
   DialogContent,
   FormControlLabel,
@@ -11,6 +12,7 @@ import {
 import CloseIcon from "@diligentcorp/atlas-react-bundle/icons/Close";
 import type { ReactNode } from "react";
 
+import { switchCompany } from "@/company/company";
 import { useMvpScopeStore } from "@/demo/mvpScopeStore";
 import { usePlanRulesStore } from "@/demo/planRulesStore";
 import { useThemeVariantStore, type ThemeVariant } from "@/demo/themeVariantStore";
@@ -80,6 +82,14 @@ export function DemoSettingsDialog({ open, onClose }: DemoSettingsDialogProps) {
 
       <DialogContent sx={{ pt: 0, pb: 3 }}>
         <Stack gap={3}>
+          <DemoSettingsSection label="Onboarding">
+            <Button variant="outlined" onClick={() => switchCompany("coursera", "/onboarding")}>
+              Public company (Coursera)
+            </Button>
+            <Button variant="outlined" onClick={() => switchCompany("vox", "/onboarding")}>
+              Private company (Vox Media)
+            </Button>
+          </DemoSettingsSection>
           <DemoSettingsSection label="Theme">
             <DemoSettingsCardOption
               title="Default"

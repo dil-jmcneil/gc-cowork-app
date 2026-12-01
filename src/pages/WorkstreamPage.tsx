@@ -258,13 +258,16 @@ function DraftWorkstream({ signal }: { signal: PlannedSignal }) {
   const [baseDraft, setDraft] = useState<WorkstreamDraft>(() =>
     draftWorkstreamFromSignal(signal, { owners: "unassigned" }),
   );
+  // Collaborators by role, then the demo cast, fill the owner form and the inline entries.
+  const collaborators = useOnboardingStore((s) => s.collaborators);
+  const demoOwners = useMemo(() => suggestedOwners(signal, collaborators), [signal, collaborators]);
   // Demo: every task but the first starts with its owner filled in, so the presenter adds just one.
   const [entries, setEntries] = useState<Record<string, OwnerEntry>>(() =>
     Object.fromEntries(
       orderedTasks(baseDraft.plan.tasks)
         .slice(1)
         .map((t) => {
-          const owner = draftWorkstreamFromSignal(signal).plan.tasks.find((d) => d.id === t.id)?.delegate;
+          const owner = demoOwners[t.id];
           return [t.id, owner ? { name: owner.label, email: owner.id.replace(/^email:/, "") } : { name: "", email: "" }];
         }),
     ),
@@ -286,9 +289,6 @@ function DraftWorkstream({ signal }: { signal: PlannedSignal }) {
   );
   const chatId = draftChatId(signal.id);
   const missingOwners = unassignedCount(draft.plan.tasks);
-  // Pre-fill, not pre-assign: collaborators by role, then the demo cast, fill the owner form.
-  const collaborators = useOnboardingStore((s) => s.collaborators);
-  const demoOwners = useMemo(() => suggestedOwners(signal, collaborators), [signal, collaborators]);
 
   useEffect(() => seedDraftChat(signal, signal.plan.tasks.length), [signal]);
 
