@@ -1,5 +1,5 @@
 import type { Workstream, WorkstreamTask } from "@/workstreams/workstream";
-import { isTaskOverdue, taskActivity, taskAttention } from "@/workstreams/taskStatus";
+import { isTaskOverdue, taskActivity, taskAttention, taskDisplayStatus } from "@/workstreams/taskStatus";
 import { draftWorkstreamHref, workstreamHref } from "@/workstreams/links";
 import { signalType, type PastWorkstream, type PastWorkstreamTask } from "@/signals/signal";
 import { SIGNALS } from "@/signals/signals";
@@ -9,13 +9,15 @@ export type CalendarEventStatus = "Assigned" | "Complete" | "Blocked" | "Externa
 
 /**
  * The status label the timeline shows, ranked so the GC can see where to act:
- * Overdue, then Due soon, In progress, Not started, Done. External deadlines
+ * Overdue, then Due soon, In progress, Not started, Done. A task waiting on
+ * an unfinished one reads Blocked instead of Overdue. External deadlines
  * read Deadline, or Needs a workstream when nobody has picked them up.
  */
 export type EventPriority = {
   label:
     | "Needs your review"
     | "Overdue"
+    | "Blocked"
     | "Due soon"
     | "In progress"
     | "Not started"
@@ -123,8 +125,20 @@ function taskState(task: TaskFacts, owner: string, source: string, now: Date) {
   };
 }
 
+/** A task waiting on an unfinished one can't move, so it reads Blocked and asks for no nudge. */
+function blockedState(blockedBy: string, source: string) {
+  const onYou = blockedBy === "you";
+  return {
+    priority: { label: "Blocked", color: "error" } as const,
+    status: "Blocked" as const,
+    description: `${source} — waiting on ${onYou ? "your review of" : `${blockedBy} to finish`} the task before it`,
+    nextStep: onYou ? "Review the task it waits on, then confirm it" : `Wait for ${blockedBy}, or check in on the task it waits on`,
+  };
+}
+
 function taskEvent(workstream: Workstream, task: WorkstreamTask, now: Date): CalendarEvent {
   const owner = task.delegate.label;
+  const display = taskDisplayStatus(task, workstream.plan.tasks);
   return {
     kind: "task",
     id: task.id,
@@ -138,7 +152,9 @@ function taskEvent(workstream: Workstream, task: WorkstreamTask, now: Date): Cal
     linkLabel: `Task in ${workstream.name}`,
     summary: taskActivity(task, now),
     workstream: { name: workstream.name, href: workstreamHref(workstream.id) },
-    ...taskState(task, owner, workstream.name, now),
+    ...(display.label === "Blocked" && display.blockedBy
+      ? blockedState(display.blockedBy, workstream.name)
+      : taskState(task, owner, workstream.name, now)),
   };
 }
 
