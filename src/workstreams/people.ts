@@ -1,3 +1,5 @@
+import { COMPANY, companyEmail } from "@/company/company";
+
 export type OwnerKind = "directory" | "email" | "slack" | "teams";
 
 /** A task owner: someone from the company directory, or an external contact we only have a handle for. */
@@ -15,18 +17,18 @@ function person(label: string, role: string, email: string): TaskOwner {
 
 /** Mock company directory. */
 export const DIRECTORY: TaskOwner[] = [
-  person("Maya Chen", "CISO", "maya.chen@acme.com"),
-  person("Jordan Lee", "Privacy counsel", "jordan.lee@acme.com"),
-  person("Sam Ortiz", "Compliance lead", "sam.ortiz@acme.com"),
-  person("Priya Natarajan", "Head of HR", "priya.natarajan@acme.com"),
-  person("Alex Kim", "Corporate secretary", "alex.kim@acme.com"),
-  person("Chris Okafor", "VP, Product", "chris.okafor@acme.com"),
-  person("Pete Lin", "Associate General Counsel", "pete.lin@acme.com"),
-  person("Raj Patel", "Controller", "raj.patel@acme.com"),
-  person("Morgan Diaz", "Investor relations", "morgan.diaz@acme.com"),
+  person("Maya Chen", "CISO", companyEmail("maya.chen")),
+  person("Jordan Lee", "Privacy counsel", companyEmail("jordan.lee")),
+  person("Sam Ortiz", "Compliance lead", companyEmail("sam.ortiz")),
+  person("Priya Natarajan", "Head of HR", companyEmail("priya.natarajan")),
+  person("Alex Kim", "Corporate secretary", companyEmail("alex.kim")),
+  person("Chris Okafor", "VP, Product", companyEmail("chris.okafor")),
+  person("Pete Lin", "Associate General Counsel", companyEmail("pete.lin")),
+  person("Raj Patel", "Controller", companyEmail("raj.patel")),
+  person("Morgan Diaz", "Investor relations", companyEmail("morgan.diaz")),
 ];
 
-/** People outside Acme that Cowork already knows. They get email, and never sign in. */
+/** People outside the company that Cowork already knows. They get email, and never sign in. */
 export const OUTSIDE_CONTACTS: TaskOwner[] = [
   {
     id: "email:dana.whitfield@whitfieldcrane.com",
@@ -105,11 +107,14 @@ export function isUnassigned(owner: TaskOwner): boolean {
 
 export type OwnerEntry = { name: string; email: string };
 
-export const COMPANY_DOMAIN = "acme.com";
+/** Email domains that count as inside the company. */
+export function companyDomains(): string[] {
+  return [COMPANY.domain];
+}
 
 /**
  * The owner the GC typed in: the directory person when the email matches one,
- * otherwise a new contact, inside Acme for an @acme.com address and outside
+ * otherwise a new contact, inside the company for one of its domains and outside
  * (email only, the GC confirms their work) for anything else.
  */
 export function ownerFromEntry(entry: OwnerEntry): TaskOwner {
@@ -117,6 +122,6 @@ export function ownerFromEntry(entry: OwnerEntry): TaskOwner {
   const label = entry.name.trim();
   const known = [...DIRECTORY, ...OUTSIDE_CONTACTS].find((p) => p.id === email || p.id === `email:${email}`);
   if (known) return { ...known, label: label || known.label };
-  if (email.endsWith(`@${COMPANY_DOMAIN}`)) return { id: email, label, detail: `Acme · ${email}`, kind: "directory" };
-  return { id: `email:${email}`, label, detail: `Outside Acme · ${email}`, kind: "email" };
+  if (companyDomains().some((d) => email.endsWith(`@${d}`))) return { id: email, label, detail: `${COMPANY.name} · ${email}`, kind: "directory" };
+  return { id: `email:${email}`, label, detail: `Outside ${COMPANY.name} · ${email}`, kind: "email" };
 }

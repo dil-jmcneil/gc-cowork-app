@@ -1,16 +1,17 @@
 import { EU_AI_ACT } from "./euAiAct";
 import type { Signal } from "./signal";
+import { COMPANY, companyEmail } from "@/company/company";
 
 /**
  * The prototype's primary use case, from the ATG v. Lane discovery brief.
- * The ruling is real; Acme's bylaw findings are modeled on gaps the brief
+ * The ruling is real; the company's bylaw findings are modeled on gaps the brief
  * found in public Delaware bylaws. Points for counsel, not legal advice.
  */
 export const ATG_RULING: Signal = {
   id: "atg-v-lane",
   title: "Delaware ruling on advance notice bylaws",
   summary:
-    "In ATG v. Lane, the Court of Chancery held that a board can enforce only what its advance notice bylaw states: it \"cannot … enforce a requirement that a bylaw does not contain.\" Acme's Article II, Section 8 hasn't changed since 2008, and the 2027 nomination window opens Jan 8.",
+    `In ATG v. Lane, the Court of Chancery held that a board can enforce only what its advance notice bylaw states: it "cannot … enforce a requirement that a bylaw does not contain." ${COMPANY.possessive} Article II, Section 8 hasn't changed since its 2021 IPO, and the 2027 nomination window opens Jan 8.`,
   source: "Delaware Court of Chancery",
   sourceUrl: "https://www.courts.delaware.gov/opinions/download.aspx?id=400580",
   citation: "ATG Capital Opportunities Fund LP v. Lane, C.A. No. 2026-0447-LWW",
@@ -43,9 +44,9 @@ export const ATG_RULING: Signal = {
   ],
   plan: {
     brief: {
-      headline: "Delaware's ATG ruling exposes gaps in Acme's nomination bylaw.",
+      headline: `Delaware's ATG ruling exposes gaps in ${COMPANY.possessive} nomination bylaw.`,
       support: [
-        "Article II, Section 8 hasn't changed since 2008, and the 2027 nomination window opens Jan 8.",
+        "Article II, Section 8 hasn't changed since its 2021 IPO, and the 2027 nomination window opens Jan 8.",
         "Cowork suggests getting counsel's view, then amending the bylaw before the window opens.",
       ],
     },
@@ -56,9 +57,9 @@ export const ATG_RULING: Signal = {
         id: "counsel",
         description: "Evaluate the ruling",
         doneWhen:
-          "Peter confirms whether the ruling affects Acme's bylaws, with counsel's memo and draft text in hand.",
+          `Peter confirms whether the ruling affects ${COMPANY.possessive} bylaws, with counsel's memo and draft text in hand.`,
         ownerEmail: "dana.whitfield@whitfieldcrane.com",
-        ccEmails: ["pete.lin@acme.com"],
+        ccEmails: [companyEmail("pete.lin")],
         due: "2026-11-06",
       },
       {
@@ -66,8 +67,8 @@ export const ATG_RULING: Signal = {
         description: "Prepare the change",
         doneWhen:
           "The amendment and the updated nominee questionnaire are on the Governance Committee's Dec 15 agenda, and Peter confirms the agenda.",
-        ownerEmail: "alex.kim@acme.com",
-        ccEmails: ["pete.lin@acme.com"],
+        ownerEmail: companyEmail("alex.kim"),
+        ccEmails: [companyEmail("pete.lin")],
         due: "2026-11-13",
         waitingOn: "counsel",
       },
@@ -76,8 +77,8 @@ export const ATG_RULING: Signal = {
         description: "Adopt and disclose the amendment",
         doneWhen:
           "The board has adopted it, the 8-K under Item 5.03 is on EDGAR, and the website shows the new bylaws. Peter confirms the filing.",
-        ownerEmail: "pete.lin@acme.com",
-        ccEmails: ["morgan.diaz@acme.com"],
+        ownerEmail: companyEmail("pete.lin"),
+        ccEmails: [companyEmail("morgan.diaz")],
         due: "2026-12-24",
         waitingOn: "prepare",
       },
@@ -86,8 +87,8 @@ export const ATG_RULING: Signal = {
         description: "Watch the nomination window",
         doneWhen:
           "The window closed on Feb 6, every notice that came in was reviewed under the new process, and Peter closes the signal.",
-        ownerEmail: "pete.lin@acme.com",
-        ccEmails: ["alex.kim@acme.com"],
+        ownerEmail: companyEmail("pete.lin"),
+        ccEmails: [companyEmail("alex.kim")],
         due: "2027-02-06",
         approachPhrase: " and watches the window",
       },
@@ -196,14 +197,14 @@ export const ATG_RULING: Signal = {
       },
       {
         id: "first-outside-email",
-        when: "Cowork is about to email someone outside Acme for the first time.",
+        when: `Cowork is about to email someone outside ${COMPANY.name} for the first time.`,
         actions: "Show you the email before it goes.",
         until: 'You reply "Send", or edit it.',
         kind: "exception",
       },
       {
         id: "outside-done",
-        when: "An owner outside Acme says a task is done.",
+        when: `An owner outside ${COMPANY.name} says a task is done.`,
         actions: "Quote the reply to you, and change nothing yet.",
         until: "You confirm it, or reopen the task.",
         kind: "exception",
@@ -270,7 +271,7 @@ export const PAST_SIGNALS: Signal[] = [
       },
     ],
     reasonsRelevant: [
-      "Acme's revenue is over the $1 billion threshold, and it sells in California",
+      `${COMPANY.possessive} revenue is over the $1 billion threshold, and it sells in California`,
       "The 2026 sustainability report has Scope 1 and 2 numbers, but no third-party assurance yet",
     ],
     pastWorkstream: {
@@ -278,16 +279,16 @@ export const PAST_SIGNALS: Signal[] = [
       status: "Active",
       startedOn: "2026-10-16",
       statusSummary:
-        "2 of 4 tasks done. Acme is confirmed in scope and the facilities data is in; Maya's pick of an assurance vendor slipped past Nov 2, which holds up the Dec 4 Audit Committee briefing.",
+        `2 of 4 tasks done. ${COMPANY.name} is confirmed in scope and the facilities data is in; Maya's pick of an assurance vendor slipped past Nov 2, which holds up the Dec 4 Audit Committee briefing.`,
       tasks: [
         {
           id: "climate-scope",
-          doneWhen: "Acme is confirmed in or out of scope for SB 253, with the reason on record.",
-          description: "Confirm Acme is in scope for SB 253",
+          doneWhen: `${COMPANY.name} is confirmed in or out of scope for SB 253, with the reason on record.`,
+          description: `Confirm ${COMPANY.name} is in scope for SB 253`,
           owner: "Sam Ortiz",
           due: "2026-10-23",
           status: "Done",
-          statusSummary: "Sam confirmed Acme is in scope: revenue is over $1 billion and it sells in California.",
+          statusSummary: `Sam confirmed ${COMPANY.name} is in scope: revenue is over $1 billion and it sells in California.`,
         },
         {
           id: "climate-data",
@@ -335,8 +336,8 @@ export const PAST_SIGNALS: Signal[] = [
     issuedDate: "2026-10-06",
     status: "Closed",
     deadlines: [],
-    reasonsRelevant: ["Acme sells some software on auto-renewing plans, but customers can already cancel online"],
-    outcome: "No action taken. Acme's customers already cancel online, so this one was lower priority.",
+    reasonsRelevant: [`${COMPANY.name} sells some software on auto-renewing plans, but customers can already cancel online`],
+    outcome: `No action taken. ${COMPANY.possessive} customers already cancel online, so this one was lower priority.`,
   },
   {
     id: "sec-cyber-guidance",
@@ -418,15 +419,15 @@ export const PAST_SIGNALS: Signal[] = [
     issuedDate: "2026-08-12",
     status: "Closed",
     deadlines: [],
-    reasonsRelevant: ["Acme amended its charter in 2024 to exculpate officers"],
+    reasonsRelevant: [`${COMPANY.name} amended its charter in 2024 to exculpate officers`],
     outcome:
-      "Reviewed with outside counsel on Aug 20. Acme's charter already matches the ruling, so no change is needed.",
+      `Reviewed with outside counsel on Aug 20. ${COMPANY.possessive} charter already matches the ruling, so no change is needed.`,
   },
   {
     id: "peer-clawback-policies",
     title: "Three peers expand their clawback policies",
     summary:
-      "Three companies in Acme's proxy peer group expanded their clawback policies beyond the SEC's Rule 10D-1 minimum, to cover misconduct as well as restatements.",
+      `Three companies in ${COMPANY.possessive} proxy peer group expanded their clawback policies beyond the SEC's Rule 10D-1 minimum, to cover misconduct as well as restatements.`,
     source: "Peer proxy filings",
     tags: [
       { kind: "type", label: "Peer filing" },
@@ -435,7 +436,7 @@ export const PAST_SIGNALS: Signal[] = [
     issuedDate: "2026-07-28",
     status: "Closed",
     deadlines: [],
-    reasonsRelevant: ["Acme's clawback policy covers restatements only, the Rule 10D-1 minimum"],
+    reasonsRelevant: [`${COMPANY.possessive} clawback policy covers restatements only, the Rule 10D-1 minimum`],
     outcome:
       "Shared with the Compensation Committee on Aug 5. The committee will revisit it in its 2027 policy review.",
   },

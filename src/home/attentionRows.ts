@@ -120,7 +120,7 @@ export function signalPriority(dates: string[], now: Date): SignalPriority {
 export type NewSignal = {
   id: string;
   title: string;
-  /** One sentence: what it is, why it matters to Acme, and the key date. */
+  /** One sentence: what it is, why it matters to the company, and the key date. */
   summary: string;
   priority: SignalPriority;
   /** Who issued it, and its type. */

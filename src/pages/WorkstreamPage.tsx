@@ -56,6 +56,7 @@ import { useWorkstreamStore } from "@/workstreams/workstreamStore";
 import { hasPlan, RELEVANCE_LABEL, shownRelevance, type PlannedSignal, type Signal } from "@/signals/signal";
 import { SIGNALS } from "@/signals/signals";
 import { SPACE } from "@/lib/layout";
+import { COMPANY } from "@/company/company";
 
 /**
  * A started workstream (the View layout): the status summary across the top,
@@ -416,7 +417,7 @@ function ownersFirstReply(missing: number): CannedReply {
 function ownersAddedReply(tasks: WorkstreamTask[]): CannedReply {
   const lines = orderedTasks(tasks).map(
     (task, i) =>
-      `${i + 1}. ${task.description}: ${isUnassigned(task.delegate) ? "no owner yet" : task.delegate.label}${isOutsideOwner(task.delegate) && !isUnassigned(task.delegate) ? " (outside Acme: you'll see my first email before it goes)" : ""}`,
+      `${i + 1}. ${task.description}: ${isUnassigned(task.delegate) ? "no owner yet" : task.delegate.label}${isOutsideOwner(task.delegate) && !isUnassigned(task.delegate) ? ` (outside ${COMPANY.name}: you'll see my first email before it goes)` : ""}`,
   );
   return {
     text: [`**Owners added.** Start the workstream when the plan looks right.`, lines.join("\n")].join("\n\n"),

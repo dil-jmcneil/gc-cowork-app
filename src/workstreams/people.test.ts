@@ -1,4 +1,5 @@
 import { OUTSIDE_CONTACTS, DIRECTORY, suggestOwners } from "@/workstreams/people";
+import { companyEmail } from "@/company/company";
 
 test("empty input lists the directory", () => {
   expect(suggestOwners("")).toEqual([...DIRECTORY, ...OUTSIDE_CONTACTS]);
@@ -21,7 +22,7 @@ test("an email address becomes an external email option", () => {
 });
 
 test("an email already in the directory doesn't add a duplicate external option", () => {
-  const options = suggestOwners("maya.chen@acme.com");
+  const options = suggestOwners(companyEmail("maya.chen"));
   expect(options.map((o) => o.kind)).toEqual(["directory"]);
 });
 

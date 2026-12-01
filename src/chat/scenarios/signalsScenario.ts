@@ -2,6 +2,7 @@ import type { ChatStreamChunk, ToolIconKind } from "@/chat/chatTypes";
 import { SIGNALS } from "@/signals/signals";
 
 import { sleep, streamReasoning, streamText } from "./streamHelpers";
+import { COMPANY } from "@/company/company";
 
 const SIGNAL_WORD = /\b(signals?|insights?)\b/i;
 const CHANGE_WORD = /\b(changes?|updates?|new|recent)\b/i;
@@ -24,7 +25,7 @@ const TOOLS: {
     id: "signal-search",
     toolName: "Reading new Delaware court opinions and SEC rules",
     toolKind: "web_search",
-    detail: "Read 40 new opinions. 2 are about bylaws, and 1 applies to Acme.",
+    detail: `Read 40 new opinions. 2 are about bylaws, and 1 applies to ${COMPANY.name}.`,
   },
   {
     id: "signal-read",

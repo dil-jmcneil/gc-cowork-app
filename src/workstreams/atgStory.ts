@@ -24,11 +24,12 @@ import {
   ownerReply,
   relayEmail,
 } from "./threadMessages";
+import { COMPANY, companyEmail } from "@/company/company";
 
 /**
  * Demo shortcut: when the GC starts the ATG v. Lane workstream, its tasks jump
  * ahead to where they'd be after a few days (Tue Oct 27 to Mon Nov 2). Each
- * history shows a plan rule at work: the first email outside Acme waits for
+ * history shows a plan rule at work: the first email outside the company waits for
  * Peter, outside counsel's "done" waits for Peter's review, and a waiting
  * owner's follow-ups are held until the task they wait on is done.
  */
@@ -36,8 +37,8 @@ const STARTED_AT = "2026-10-27T13:25:00Z";
 
 const GC = LOGGED_IN_USER.firstName;
 const DANA = findPerson("dana.whitfield@whitfieldcrane.com");
-const ALEX = findPerson("alex.kim@acme.com");
-const PETE = findPerson("pete.lin@acme.com");
+const ALEX = findPerson(companyEmail("alex.kim"));
+const PETE = findPerson(companyEmail("pete.lin"));
 
 function withTask(task: WorkstreamTask, patch: Partial<WorkstreamTask>): WorkstreamTask {
   return { ...task, ...patch };
@@ -49,8 +50,8 @@ function storyFor(task: WorkstreamTask): WorkstreamTask {
   if (key === "counsel") {
     const firstEmail = coworkEmail(
       DANA,
-      "Delaware ruling: memo on Acme's Article II, Section 8",
-      `Hi Dana, could you send ${GC} a memo on Article II, Section 8 of the Acme bylaws, with draft text, by Nov 6? The board must act before the nomination window opens on Jan 8. The points for counsel are the Section 8(c)(i) cross-reference, the nominee-only request right (slip op. 37), the missing Rule 14a-19 text, and agreements with other persons (slip op. 22). Please send the memo to ${GC} directly, and reply "done" to me when it's sent.`,
+      `Delaware ruling: memo on ${COMPANY.possessive} Article II, Section 8`,
+      `Hi Dana, could you send ${GC} a memo on Article II, Section 8 of the ${COMPANY.name} bylaws, with draft text, by Nov 6? The board must act before the nomination window opens on Jan 8. The points for counsel are the Section 8(c)(i) cross-reference, the nominee-only request right (slip op. 37), the missing Rule 14a-19 text, and agreements with other persons (slip op. 22). Please send the memo to ${GC} directly, and reply "done" to me when it's sent.`,
       "2026-10-27T14:03:00Z",
     );
     return withTask(task, {
@@ -61,10 +62,10 @@ function storyFor(task: WorkstreamTask): WorkstreamTask {
         }),
         fileAdded(COMPARISON_FILE, "Cowork", "2026-10-27T13:29:30Z", "Shared with Dana", COMPARISON_BODY),
         coworkAction("Held the first email to Dana for your review", "2026-10-27T13:30:30Z", {
-          rule: "Cowork is about to email someone outside Acme for the first time.",
+          rule: `Cowork is about to email someone outside ${COMPANY.name} for the first time.`,
         }),
         coworkNote(
-          `Dana is outside Acme, so here's my first email to Dana before it goes. Reply "Send", or tell me what to change.\n\n"${firstEmail.body}"`,
+          `Dana is outside ${COMPANY.name}, so here's my first email to Dana before it goes. Reply "Send", or tell me what to change.\n\n"${firstEmail.body}"`,
           "2026-10-27T13:31:00Z",
         ),
         gcChatMessage("Send.", "2026-10-27T14:02:00Z"),
@@ -87,8 +88,8 @@ function storyFor(task: WorkstreamTask): WorkstreamTask {
         fileAdded(MEMO_FILE, "Dana Whitfield", "2026-11-02T21:40:00Z", "Attached to Dana's email to you", MEMO_BODY),
         coworkAction("Held the task open for your review", "2026-11-02T21:41:00Z", {
           detail:
-            "Dana is outside Acme, so Dana's \"done\" doesn't close the task. You confirm it once you've reviewed the memo.",
-          rule: "An owner outside Acme says a task is done.",
+            `Dana is outside ${COMPANY.name}, so Dana's "done" doesn't close the task. You confirm it once you've reviewed the memo.`,
+          rule: `An owner outside ${COMPANY.name} says a task is done.`,
         }),
         coworkNote(
           `Dana says the memo and draft Section 8 went to you: "Done. I emailed ${GC} the memo and a draft Section 8 this afternoon, ahead of the Nov 6 date." Review it, then reply "Got it" or confirm on the task, and I'll close it.`,

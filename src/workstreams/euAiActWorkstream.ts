@@ -5,6 +5,7 @@ import { LOGGED_IN_USER } from "@/user";
 import { ownerFromEntry } from "./people";
 import { assignmentEmail, ownerReply } from "./threadMessages";
 import type { Workstream, WorkstreamTask } from "./workstream";
+import { COMPANY } from "@/company/company";
 
 /** Plan-wide rules that fit any workstream, borrowed from the ATG plan. */
 const SHARED_RULE_IDS = ["follow-up", "more-time", "wrong-owner", "stuck"];
@@ -17,15 +18,15 @@ const PROGRESS: Record<string, Partial<WorkstreamTask>> = {
   provider: {
     status: "In progress",
     awaitingReview: true,
-    reviewPrompt: "Review Chris's answer: Acme built the AI assistant, so the marking is Acme's job.",
-    statusSummary: "Chris replied Nov 23: Acme built the assistant in-house on a licensed model.",
+    reviewPrompt: `Review Chris's answer: ${COMPANY.name} built the AI assistant, so the marking is ${COMPANY.possessive} job.`,
+    statusSummary: `Chris replied Nov 23: ${COMPANY.name} built the assistant in-house on a licensed model.`,
   },
   marking: { statusSummary: "Chris starts once you confirm who the provider is." },
   detect: { statusSummary: "Sam starts once the marking is in." },
 };
 
 const CHRIS_REPLY =
-  "Acme built the assistant in-house. We license the underlying model, but our team built the product and ships it under our name, so we'd count as the provider. Happy to start on the marking once you confirm.";
+  `${COMPANY.name} built the assistant in-house. We license the underlying model, but our team built the product and ships it under our name, so we'd count as the provider. Happy to start on the marking once you confirm.`;
 
 /**
  * The EU AI Act workstream, already under way when the app loads, so the

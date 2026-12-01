@@ -1,8 +1,9 @@
 import type { Signal } from "./signal";
+import { COMPANY, companyEmail } from "@/company/company";
 
 /**
  * The EU AI Act marking rule, from the discovery draft for Coursera
- * (gc-cowork-discovery/email-writing/evals/coursera), refit for Acme: its
+ * (gc-cowork-discovery/email-writing/evals/coursera), refit for the company: its
  * software has an AI assistant that writes text and makes images for
  * customers. The workstream is already under way when the app loads
  * (`src/workstreams/euAiActWorkstream.ts`). Illustrative, not legal advice.
@@ -29,14 +30,14 @@ export const EU_AI_ACT: Signal = {
     },
   ],
   reasonsRelevant: [
-    "Acme's software has an AI assistant that writes text and makes images for customers, including in the EU",
-    "If a vendor provides the assistant, the marking is the vendor's job, though Acme may still need to tell customers",
+    `${COMPANY.possessive} software has an AI assistant that writes text and makes images for customers, including in the EU`,
+    `If a vendor provides the assistant, the marking is the vendor's job, though ${COMPANY.name} may still need to tell customers`,
   ],
   plan: {
     brief: {
-      headline: "A new EU rule makes Acme mark its AI assistant's output by Dec 2.",
+      headline: `A new EU rule makes ${COMPANY.name} mark its AI assistant's output by Dec 2.`,
       support: [
-        "Acme's assistant writes text and makes images for EU customers.",
+        `${COMPANY.possessive} assistant writes text and makes images for EU customers.`,
         "Cowork suggests confirming who provides the assistant, then adding the marking and checking it works.",
       ],
     },
@@ -46,17 +47,17 @@ export const EU_AI_ACT: Signal = {
       {
         id: "provider",
         description: "Confirm who built the AI assistant",
-        doneWhen: "Peter confirms whether Acme or a vendor is the provider under the AI Act, with the reason on record.",
-        ownerEmail: "chris.okafor@acme.com",
-        ccEmails: ["pete.lin@acme.com"],
+        doneWhen: `Peter confirms whether ${COMPANY.name} or a vendor is the provider under the AI Act, with the reason on record.`,
+        ownerEmail: companyEmail("chris.okafor"),
+        ccEmails: [companyEmail("pete.lin")],
         due: "2026-11-24",
       },
       {
         id: "marking",
         description: "Add AI marking to the assistant's text and images",
         doneWhen: "Everything the assistant generates for EU customers carries a machine-readable AI marking.",
-        ownerEmail: "chris.okafor@acme.com",
-        ccEmails: ["pete.lin@acme.com"],
+        ownerEmail: companyEmail("chris.okafor"),
+        ccEmails: [companyEmail("pete.lin")],
         due: "2026-12-01",
         waitingOn: "provider",
       },
@@ -64,8 +65,8 @@ export const EU_AI_ACT: Signal = {
         id: "detect",
         description: "Check the marking can be detected",
         doneWhen: "A detection test passes on sample text and images, and Peter confirms the result.",
-        ownerEmail: "sam.ortiz@acme.com",
-        ccEmails: ["chris.okafor@acme.com"],
+        ownerEmail: companyEmail("sam.ortiz"),
+        ccEmails: [companyEmail("chris.okafor")],
         due: "2026-12-02",
         waitingOn: "marking",
       },

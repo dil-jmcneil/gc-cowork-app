@@ -3,6 +3,7 @@ import { draftWorkstreamFromSignal } from "@/workstreams/workstreamDraft";
 import { SEED_WORKSTREAMS, useWorkstreamStore } from "@/workstreams/workstreamStore";
 import { EU_AI_ACT } from "@/signals/euAiAct";
 import { ATG_RULING, SIGNALS } from "@/signals/signals";
+import { companyEmail } from "@/company/company";
 
 beforeEach(() => useWorkstreamStore.setState({ workstreams: [...SEED_WORKSTREAMS] }));
 
@@ -46,7 +47,7 @@ describe("task actions", () => {
 
   test("assignTask changes the owner and emails the new one", () => {
     const jordan = {
-      id: "jordan.lee@acme.com",
+      id: companyEmail("jordan.lee"),
       label: "Jordan Lee",
       detail: "Privacy counsel",
       kind: "directory" as const,

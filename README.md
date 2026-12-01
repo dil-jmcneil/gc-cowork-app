@@ -12,7 +12,7 @@ The first step covers:
 - Tasks: a quick-view overlay (status summary, badges, owner, key details) and a full task view with a History of messages, Cowork's actions, and files, plus a chat panel
 - A compliance calendar on the home page and as a full page, showing workstream tasks and external deadlines
 
-The primary signal is the Delaware Court of Chancery's ATG v. Lane ruling on advance notice bylaws. Starting its workstream is a demo shortcut: its tasks jump ahead to where they'd be after a few days of work, with replies from outside counsel and Acme's owners already in their history.
+The primary signal is the Delaware Court of Chancery's ATG v. Lane ruling on advance notice bylaws. Starting its workstream is a demo shortcut: its tasks jump ahead to where they'd be after a few days of work, with replies from outside counsel and the company's owners already in their history.
 
 All chat responses are mocked client-side. There's no backend.
 

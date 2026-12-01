@@ -9,6 +9,7 @@ import { summarizeTask } from "./taskStatus";
 import type { Workstream } from "./workstream";
 import { workstreamAttention } from "./workstreamAttention";
 import { useWorkstreamStore } from "./workstreamStore";
+import { COMPANY } from "@/company/company";
 
 const WAITING_ON_ME =
   /\b(waiting on (me|you)|my turn|on my plate|for me to do|what do i (need|have) to do|anything for me|need from me|blocked on me)\b/i;
@@ -68,7 +69,7 @@ export function handleWorkstreamChatMessage(workstreamId: string, text: string, 
   }
 
   if (RELEVANCE.test(message)) {
-    return `Here's why it matters to Acme:\n\n${shownRelevance(workstream.reasonsRelevant)
+    return `Here's why it matters to ${COMPANY.name}:\n\n${shownRelevance(workstream.reasonsRelevant)
       .map((r) => `- ${r}`)
       .join("\n")}`;
   }

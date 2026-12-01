@@ -1,6 +1,7 @@
 import { hasPlan } from "@/signals/signal";
 import { draftWorkstreamFromSignal } from "@/workstreams/workstreamDraft";
 import { ATG_RULING, SIGNALS } from "@/signals/signals";
+import { COMPANY } from "@/company/company";
 
 test("draft defaults to the signal's title, description, and reasons", () => {
   const draft = draftWorkstreamFromSignal(ATG_RULING);
@@ -37,7 +38,7 @@ test("the plan is four big-picture tasks, and preparing the change waits on coun
     "Watch the nomination window",
   ]);
   expect(plan.tasks[1].waitingOn).toBe(`${ATG_RULING.id}-counsel`);
-  expect(plan.tasks[0].doneWhen).toMatch(/^Peter confirms whether the ruling affects Acme's bylaws/);
+  expect(plan.tasks[0].doneWhen).toMatch(new RegExp(`^Peter confirms whether the ruling affects ${COMPANY.possessive} bylaws`));
 });
 
 test("done-when lines are end states, each naming who confirms", () => {

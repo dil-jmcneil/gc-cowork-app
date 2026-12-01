@@ -1,5 +1,6 @@
 import { ATG_RULING } from "@/signals/signals";
 import { missingRequired, setPath } from "@/chat/a2ui";
+import { companyEmail } from "@/company/company";
 
 import { isUnassigned, ownerFromEntry } from "./people";
 import { asksToAddOwners, assignOwners, ownerFormSurface, ownersFromContext, unassignedCount } from "./ownerForm";
@@ -33,14 +34,14 @@ test("removing a task first leaves it out of the form", () => {
   expect(surface.components.filter((c) => c.component === "Card")).toHaveLength(3);
 });
 
-test("submitted owners land on their tasks; an email outside acme.com is an outside owner", () => {
+test("submitted owners land on their tasks; an email outside the company domain is an outside owner", () => {
   const { plan } = draft();
   const surface = ownerFormSurface(plan.tasks);
   let data = surface.dataModel;
   data = setPath(data, "/owners/0/name", "Dana Whitfield");
   data = setPath(data, "/owners/0/email", "dana.whitfield@whitfieldcrane.com");
   data = setPath(data, "/owners/1/name", "Jamie Fox");
-  data = setPath(data, "/owners/1/email", "jamie.fox@acme.com");
+  data = setPath(data, "/owners/1/email", companyEmail("jamie.fox"));
   const owners = ownersFromContext({ owners: (data as { owners: unknown }).owners });
   const tasks = assignOwners(plan.tasks, owners);
   expect(tasks[0].delegate).toMatchObject({ label: "Dana Whitfield", kind: "email" });
@@ -49,7 +50,7 @@ test("submitted owners land on their tasks; an email outside acme.com is an outs
 });
 
 test("a directory email keeps that person's role", () => {
-  expect(ownerFromEntry({ name: "Alex Kim", email: "Alex.Kim@acme.com" }).detail).toMatch(
+  expect(ownerFromEntry({ name: "Alex Kim", email: companyEmail("Alex.Kim") }).detail).toMatch(
     /Corporate secretary/,
   );
 });
