@@ -10,6 +10,7 @@ import {
   fileAdded,
   ownerReply,
 } from "./threadMessages";
+import { isMessage } from "./thread";
 import type { Workstream, WorkstreamTask } from "./workstream";
 
 /**
@@ -25,6 +26,8 @@ const MINUTE = 60_000;
 const at = (now: Date, minutesAgo: number) => new Date(now.getTime() - minutesAgo * MINUTE).toISOString();
 
 const { role, article } = COMPANY.ai;
+
+const REVIEW_GATE = EU_AI_ACT.plan.rules.find((r) => r.id === "review-gate")!.when;
 
 const ROLE_REPLY =
   role === "provider"
@@ -53,7 +56,7 @@ function storyFor(task: WorkstreamTask, now: Date): WorkstreamTask {
         fileAdded(EU_ROLE_FILE, task.delegate.label, at(now, 5), `Attached to ${owner}'s email`, EU_ROLE_BODY),
         coworkAction("Held the task open for your review", at(now, 4), {
           detail: `${owner}'s answer sets who ${COMPANY.name} is under the Act. You confirm it before the marking starts.`,
-          rule: "An owner says a task is done, and other tasks wait on it.",
+          rule: REVIEW_GATE,
         }),
         coworkNote(
           `${owner} says ${COMPANY.name} is a ${role}. Review the analysis, then confirm and I'll start the marking.`,
@@ -109,6 +112,12 @@ export function afterEuTaskConfirmed(workstream: Workstream, taskId: string, sen
   const tasks = workstream.plan.tasks.map((task) => {
     if (task.id !== nextId || task.status === "Done") return task;
     const owner = ownerShortName(task.delegate);
+    // Confirming a step again must not replay the next owner's scripted entries.
+    const alreadyPlayed =
+      nextId === MARKING_ID
+        ? task.history.some((e) => e.kind === "file" && e.name === EU_MARKING_FILE)
+        : task.history.some((e) => isMessage(e) && e.authorRole === "delegate");
+    if (alreadyPlayed) return task;
 
     if (nextId === MARKING_ID) {
       return withTask(task, {
@@ -118,6 +127,9 @@ export function afterEuTaskConfirmed(workstream: Workstream, taskId: string, sen
           ownerReply(task.delegate, MARKING_REPLY, sentAt, [EU_MARKING_FILE]),
           fileAdded(EU_MARKING_FILE, task.delegate.label, sentAt, `Attached to ${owner}'s email`, EU_MARKING_BODY),
         ],
+        awaitingReview: true,
+        reviewPrompt: `Review ${owner}'s approach to marking ${COMPANY.possessive} AI content, then confirm.`,
+        reviewFile: EU_MARKING_FILE,
         statusSummary: `${owner} is marking ${COMPANY.possessive} AI content. Approach attached.`,
       });
     }
@@ -133,7 +145,7 @@ export function afterEuTaskConfirmed(workstream: Workstream, taskId: string, sen
         ),
         coworkAction("Held the task open for your review", sentAt, {
           detail: `${owner}'s test result closes the work. You confirm it.`,
-          rule: "An owner says a task is done, and the GC confirms the result.",
+          rule: REVIEW_GATE,
         }),
       ],
       awaitingReview: true,

@@ -4,6 +4,8 @@ import { DUE_SOON_PROMPT, RESEARCH_REGULATION_PROMPT, SHOW_SIGNALS_PROMPT } from
 import { signalType } from "@/signals/signal";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
 import { EU_AI_ACT } from "@/signals/euAiAct";
+import { formatShortDate } from "@/workstreams/taskStatus";
+import { COMPANY } from "@/company/company";
 import { ATG_RULING, SIGNALS, PAST_SIGNALS } from "@/signals/signals";
 
 test("matches quick action and free-text asks", () => {
@@ -108,4 +110,18 @@ test("a past signal either has a workstream or is closed with an outcome, never 
       expect(signal.outcome, signal.id).toBeTruthy();
     }
   }
+});
+
+test("the reply is about the EU rule and its deadline, and says the Delaware ruling is under way", async () => {
+  const chunks: ChatStreamChunk[] = [];
+  for await (const chunk of streamSignals(new AbortController().signal, 0)) chunks.push(chunk);
+  const tools = chunks.flatMap((c) => (c.type === "tool-start" ? [c.toolName] : c.type === "tool-update" ? [c.detail ?? ""] : []));
+  const text = chunks.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("");
+  const due = formatShortDate(EU_AI_ACT.deadlines[0].date);
+  expect(tools.join(" ")).toContain(COMPANY.ai.use);
+  expect(tools.join(" ")).toMatch(/EU/);
+  expect(tools.join(" ")).not.toMatch(/bylaws|proxy/i);
+  expect(text).toContain(due);
+  expect(text).toMatch(/EU/);
+  expect(text).toMatch(/Delaware.*(under way|being worked)/);
 });

@@ -45,7 +45,7 @@ export function euAiActSignal(company: Company, today: Date): PlannedSignal {
     reasonsRelevant: [`${use} That puts ${name} under ${article}.`, duty],
     plan: {
       brief: {
-        headline: `${name} has until ${due} to mark its AI-generated content.`,
+        headline: `${name} has until ${due} to mark or label its AI-generated content.`,
         support: [
           use,
           `Cowork suggests settling ${possessive} role under the Act first, then marking its content and testing the marking.`,
@@ -114,6 +114,13 @@ export function euAiActSignal(company: Company, today: Date): PlannedSignal {
           actions: "Reopen the marking task, and tell its owner what failed.",
           circuitBreaker: "After two failed retests, stop and ask you.",
           until: "The test passes, and you confirm the result.",
+          kind: "exception",
+        },
+        {
+          id: "review-gate",
+          when: "An owner says a task is done, and you need to confirm it.",
+          actions: "Hold it open and ask you to confirm.",
+          until: "You confirm, or reopen it.",
           kind: "exception",
         },
         ...SHARED_RULES,

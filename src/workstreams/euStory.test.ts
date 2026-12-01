@@ -83,6 +83,37 @@ test("confirming marking leaves detect awaiting review", () => {
   expect(detect.reviewPrompt).toBeTruthy();
 });
 
+test("confirming role leaves marking awaiting review, and confirming marking moves detect on", () => {
+  const w1 = afterEuTaskConfirmed(started(), ROLE, "2026-12-01T15:30:00Z");
+  const marking = task(w1, MARKING);
+  expect(marking.awaitingReview).toBe(true);
+  expect(marking.reviewPrompt).toBeTruthy();
+  expect(marking.reviewFile).toBe(EU_MARKING_FILE);
+  const w2 = afterEuTaskConfirmed(w1, MARKING, "2026-12-01T16:00:00Z");
+  expect(task(w2, DETECT).awaitingReview).toBe(true);
+});
+
+test("confirming role or marking twice adds the scripted entries only once", () => {
+  const w1 = afterEuTaskConfirmed(started(), ROLE, "2026-12-01T15:30:00Z");
+  const again = afterEuTaskConfirmed(w1, ROLE, "2026-12-01T15:40:00Z");
+  const files = task(again, MARKING).history.filter((e) => e.kind === "file" && e.name === EU_MARKING_FILE);
+  expect(files).toHaveLength(1);
+  const w2 = afterEuTaskConfirmed(w1, MARKING, "2026-12-01T16:00:00Z");
+  const w3 = afterEuTaskConfirmed(w2, MARKING, "2026-12-01T16:10:00Z");
+  const replies = (w: Workstream) => task(w, DETECT).history.filter(isMessage).filter((m) => m.authorRole === "delegate");
+  expect(replies(w2)).toHaveLength(1);
+  expect(replies(w3)).toHaveLength(1);
+});
+
+test("every rule the story cites is a row in the EU plan", () => {
+  const w1 = afterEuTaskConfirmed(started(), ROLE, "2026-12-01T15:30:00Z");
+  const w2 = afterEuTaskConfirmed(w1, MARKING, "2026-12-01T16:00:00Z");
+  const known = new Set(EU_AI_ACT.plan.rules.map((r) => r.when));
+  const cited = w2.plan.tasks.flatMap((t) => t.history).flatMap((e) => (e.kind === "action" && e.rule ? [e.rule] : []));
+  expect(cited.length).toBeGreaterThan(0);
+  for (const rule of cited) expect(known.has(rule), rule).toBe(true);
+});
+
 test("other tasks and workstreams are left alone", () => {
   const w = started();
   expect(afterEuTaskConfirmed(w, DETECT, "2026-12-01T16:00:00Z")).toBe(w);

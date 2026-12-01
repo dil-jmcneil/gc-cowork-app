@@ -1,8 +1,10 @@
 import type { ChatStreamChunk, ToolIconKind } from "@/chat/chatTypes";
+import { EU_AI_ACT } from "@/signals/euAiAct";
 import { SIGNALS } from "@/signals/signals";
 
 import { sleep, streamReasoning, streamText } from "./streamHelpers";
 import { COMPANY } from "@/company/company";
+import { formatShortDate } from "@/workstreams/taskStatus";
 
 const SIGNAL_WORD = /\b(signals?|insights?)\b/i;
 const CHANGE_WORD = /\b(changes?|updates?|new|recent)\b/i;
@@ -15,6 +17,8 @@ export function isSignalsPrompt(text: string): boolean {
   return SIGNAL_WORD.test(text) || (CHANGE_WORD.test(text) && SOURCE_WORD.test(text));
 }
 
+const DUE = formatShortDate(EU_AI_ACT.deadlines[0].date);
+
 const TOOLS: {
   id: string;
   toolName: string;
@@ -23,21 +27,21 @@ const TOOLS: {
 }[] = [
   {
     id: "signal-search",
-    toolName: "Reading new Delaware court opinions and SEC rules",
+    toolName: "Reading new EU rules and Delaware court opinions",
     toolKind: "web_search",
-    detail: `Read 40 new opinions. 2 are about bylaws, and 1 applies to ${COMPANY.name}.`,
+    detail: `Found the EU AI Act marking rule. It applies to ${COMPANY.name}. The Delaware ruling is already being worked on.`,
   },
   {
     id: "signal-read",
-    toolName: "Reading your bylaws and 2026 proxy on EDGAR",
+    toolName: "Reading the EU rule's text and amendments",
     toolKind: "web_fetch",
-    detail: "Article II, Section 8 hasn't changed since 2021. The nomination window opens Jan 8.",
+    detail: `${COMPANY.ai.use} The marking deadline is ${DUE}.`,
   },
   {
     id: "signal-policies",
     toolName: "Checking your policy library",
     toolKind: "arca",
-    detail: "Compared each holding with Section 8 and the nominee questionnaire.",
+    detail: "Compared the EU rule with your AI product policies.",
   },
 ];
 
@@ -71,7 +75,7 @@ export async function* streamSignals(signal: AbortSignal, charDelayMs = 6): Asyn
   }
 
   yield* streamText(
-    "Here are your recent signals, newest first. The Delaware ruling needs action before your nomination window opens.",
+    `Here are your recent signals, newest first. The EU AI Act rule needs action by ${DUE}. The Delaware ruling is already being worked on.`,
     signal,
     charDelayMs,
   );

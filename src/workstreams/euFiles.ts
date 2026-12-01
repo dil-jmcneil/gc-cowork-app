@@ -1,4 +1,5 @@
 import { COMPANY } from "@/company/company";
+import { LOGGED_IN_USER } from "@/user";
 
 /**
  * Mock contents for the EU AI Act story's files, so the file viewer has
@@ -11,7 +12,7 @@ const isProvider = role === "provider";
 
 export const EU_ROLE_FILE = "AI Act role analysis.pdf";
 
-export const EU_ROLE_BODY = `Privileged and confidential · Prepared for Peter, General Counsel, ${COMPANY.legalName}
+export const EU_ROLE_BODY = `Privileged and confidential · Prepared for ${LOGGED_IN_USER.firstName}, General Counsel, ${COMPANY.legalName}
 
 ## Bottom line
 
@@ -65,4 +66,4 @@ ${
 
 ## Test
 
-Run a detection check on sample content before the deadline, and share the results with Peter.`;
+Run a detection check on sample content before the deadline, and share the results with ${LOGGED_IN_USER.firstName}.`;

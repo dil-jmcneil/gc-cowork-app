@@ -10,6 +10,7 @@ import type { CannedReply, ChatMessage } from "@/chat/chatTypes";
 import { PrototypeChatThread, type SurfaceActionResult } from "@/components/chat/PrototypeChatThread";
 import { DemoSettingsFab } from "@/components/demo/DemoSettingsFab";
 import { COMPANY } from "@/company/company";
+import { SPACE } from "@/lib/layout";
 import { onboardingStep, welcomeParts } from "@/onboarding/onboardingScript";
 
 export const ONBOARDING_CHAT_TITLE = "Getting started";
@@ -90,8 +91,8 @@ export default function OnboardingPage() {
       <Stack
         direction="row"
         alignItems="center"
-        gap={1}
-        sx={{ flexShrink: 0, px: 3, py: 1.5 }}
+        gap={SPACE.item}
+        sx={{ flexShrink: 0, px: SPACE.section, py: SPACE.group }}
       >
         <Box component="img" src={COMPANY.logo} alt="" sx={{ width: 24, height: 24, borderRadius: 0.5 }} />
         <Typography

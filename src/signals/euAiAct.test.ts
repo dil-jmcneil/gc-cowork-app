@@ -54,3 +54,11 @@ test("has tailored rules, not only the shared four", () => {
     expect(ids).toContain(id);
   }
 });
+
+test("the brief headline covers labeling for a deployer", () => {
+  expect(euAiActSignal(COMPANIES.vox, TODAY).plan.brief.headline).toContain("label");
+});
+
+test("the plan has a review-gate rule", () => {
+  expect(plan.rules.some((r) => r.id === "review-gate")).toBe(true);
+});
