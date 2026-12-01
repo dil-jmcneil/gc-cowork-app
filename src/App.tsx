@@ -23,6 +23,7 @@ import WorkstreamPage, { DraftWorkstreamPage } from "./pages/WorkstreamPage.js";
 import { useMvpScopeStore } from "./demo/mvpScopeStore.js";
 import TaskRoute from "./pages/TaskRoute.js";
 import { LOGGED_IN_USER } from "./user.js";
+import { COMPANY } from "./company/company.js";
 
 /** Body class the "Refreshed" CSS token overrides in styles.css key off. */
 const REFRESHED_BODY_CLASS = "refreshed-tokens";
@@ -74,8 +75,8 @@ function Shell() {
 
   return (
     <AppLayout
-      orgName="Acme Co, Inc."
-      logo="/acme-logo.png"
+      orgName={COMPANY.legalName}
+      logo={COMPANY.logo}
       userFullName={LOGGED_IN_USER.fullName}
       navigation={<CommandCenterNavigation />}
     >
