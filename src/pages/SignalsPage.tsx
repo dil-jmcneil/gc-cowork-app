@@ -27,7 +27,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 
 import { SignalDialog } from "@/components/home/SignalDialog";
-import { SignalTypeIcon } from "@/components/signals/SignalTypeIcon";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
 import { useAttentionStore } from "@/home/attentionStore";
 import { SPACE } from "@/lib/layout";
@@ -37,7 +36,7 @@ import { useWorkstreamStore } from "@/workstreams/workstreamStore";
 
 const ISSUED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-/** Type, Status, Issued and Action fit their content, so the signal gets the room. */
+/** Status, Issued and Action fit their content, so the signal gets the room. */
 const NARROW = { width: "1%", whiteSpace: "nowrap" } as const;
 
 /**
@@ -95,8 +94,7 @@ export default function SignalsPage() {
               <TableHead>
                 <TableRow>
                   <TableCell>Signal</TableCell>
-                  <TableCell sx={NARROW}>Type</TableCell>
-                  <TableCell sx={{ width: "18%" }}>Source</TableCell>
+                  <TableCell sx={{ width: "20%" }}>Source</TableCell>
                   <TableCell sx={NARROW}>Issued</TableCell>
                   <TableCell sx={NARROW}>Status</TableCell>
                   <TableCell sx={NARROW}>Action</TableCell>
@@ -147,15 +145,14 @@ function SignalRow({ row, onAct, onRestore }: { row: SignalTableRow; onAct: () =
           </Typography>
         </Stack>
       </TableCell>
-      <TableCell sx={NARROW}>
-        <Stack direction="row" alignItems="center" gap={SPACE.item}>
-          <SignalTypeIcon type={row.type} size={20} />
-          <Typography variant="body1" sx={{ whiteSpace: "nowrap" }}>
+      <TableCell>
+        <Stack gap={SPACE.pair}>
+          <Typography variant="body1">{row.source}</Typography>
+          <Typography variant="body1" sx={{ color: muted }}>
             {row.type}
           </Typography>
         </Stack>
       </TableCell>
-      <TableCell>{row.source}</TableCell>
       <TableCell sx={NARROW}>
         <Box component="span" sx={{ whiteSpace: "nowrap" }}>
           {ISSUED.format(new Date(row.issuedDate))}
