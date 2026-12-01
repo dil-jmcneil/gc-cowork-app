@@ -22,6 +22,9 @@ import { SignalTypeIcon } from "@/components/signals/SignalTypeIcon";
 import type { NewSignal } from "@/home/attentionRows";
 import { SPACE } from "@/lib/layout";
 
+/** The card's header names the type in Title Case: "Court ruling" reads "Court Ruling". */
+const titleCase = (text: string) => text.replace(/\b\w/g, (c) => c.toUpperCase());
+
 /** Stops a click on an inner control from also opening the card. */
 const inner = (handler?: () => void) => (e: MouseEvent) => {
   e.stopPropagation();
@@ -29,7 +32,7 @@ const inner = (handler?: () => void) => (e: MouseEvent) => {
 };
 
 /**
- * One new signal, kept compact: a meta row ("New court ruling" and who issued
+ * One new signal, kept compact: a header row ("New Signal - Court Ruling" and who issued
  * it, with the act-by badge at the right), then its title over one sentence
  * (what it is, why it matters to Acme, the key date). The whole card opens it,
  * and so does View, the keyboard path; the menu snoozes it until next Monday
@@ -90,7 +93,7 @@ export function NewSignalCard({
               >
                 <SignalTypeIcon type={signal.source.kind} />
                 <Typography variant="body1" sx={{ color: "inherit", fontWeight: tokens.semantic.fontWeight.bold.value }}>
-                  New {signal.source.kind.toLowerCase()}
+                  New Signal - {titleCase(signal.source.kind)}
                 </Typography>
               </Stack>
               <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
