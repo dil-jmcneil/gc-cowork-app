@@ -158,8 +158,12 @@ export function workstreamAttention(workstream: Workstream, now: Date): Workstre
     .filter((t) => t.awaitingReview)
     .map((task) => ({ task, action: "confirm", detail: summarizeTask(task, now) }));
 
+  // A task still waiting on an unfinished one is blocked, not behind: passing its deadline alone isn't worth a nudge.
+  const blocked = (t: WorkstreamTask) => Boolean(t.waitingOn && open.some((o) => o.id === t.waitingOn));
   const waitingOnOthers: AttentionItem[] = open
-    .filter((t) => !t.awaitingReview && (isTaskOverdue(t, now) || unansweredFollowUps(t) > 0))
+    .filter(
+      (t) => !t.awaitingReview && ((isTaskOverdue(t, now) && !blocked(t)) || unansweredFollowUps(t) > 0),
+    )
     .map((task) => ({ task, action: "nudge", detail: taskActivity(task, now) }));
 
   const status: StatusSentences = {

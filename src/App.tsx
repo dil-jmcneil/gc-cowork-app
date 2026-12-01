@@ -18,6 +18,7 @@ import ComplianceCalendarPage from "./pages/ComplianceCalendarPage.js";
 import CreateWorkstreamPage from "./pages/CreateWorkstreamPage.js";
 import IndexPage from "./pages/IndexPage.js";
 import NewChatPage from "./pages/NewChatPage.js";
+import SignalsPage from "./pages/SignalsPage.js";
 import WorkstreamPage, { DraftWorkstreamPage } from "./pages/WorkstreamPage.js";
 import { useMvpScopeStore } from "./demo/mvpScopeStore.js";
 import TaskRoute from "./pages/TaskRoute.js";
@@ -52,6 +53,7 @@ export default function App() {
         <Route path="workstreams/:workstreamId" element={<WorkstreamPage />} />
         <Route path="workstreams/:workstreamId/tasks/:taskId" element={<TaskRoute />} />
         <Route path="compliance-calendar" element={<ComplianceCalendarPage />} />
+        <Route path="signals" element={<SignalsPage />} />
       </Route>
       </Routes>
     </LoginGate>

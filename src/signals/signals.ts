@@ -14,13 +14,13 @@ export const ATG_RULING: Signal = {
   source: "Delaware Court of Chancery",
   sourceUrl: "https://www.courts.delaware.gov/opinions/download.aspx?id=400580",
   citation: "ATG Capital Opportunities Fund LP v. Lane, C.A. No. 2026-0447-LWW",
-  history: "Affirmed by the Delaware Supreme Court on Oct 8, 2026",
+  history: "Affirmed by the Delaware Supreme Court on Nov 30, 2026",
   tags: [
     { kind: "type", label: "Court ruling" },
     { kind: "jurisdiction", label: "Delaware" },
     { kind: "topic", label: "Advance notice bylaws" },
   ],
-  issuedDate: "2026-08-28",
+  issuedDate: "2026-11-30",
   status: "New",
   deadlines: [
     {
@@ -306,6 +306,7 @@ export const PAST_SIGNALS: Signal[] = [
           due: "2026-11-02",
           status: "In progress",
           statusSummary: "Maya has two vendor quotes but hasn't picked one. Cowork followed up on Oct 30 and Nov 2.",
+          updatedOn: "2026-11-02",
         },
         {
           id: "climate-briefing",
@@ -398,6 +399,7 @@ export const PAST_SIGNALS: Signal[] = [
           due: "2026-11-12",
           status: "Not started",
           statusSummary: "Alex is holding a slot in the Nov 12 Audit Committee pre-read for the updated plan.",
+          updatedOn: "2026-11-03",
         },
       ],
     },

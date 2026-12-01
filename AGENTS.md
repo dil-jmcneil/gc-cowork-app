@@ -123,6 +123,8 @@ Every signal lists why it matters to Acme under one label, **Relevance** (`RELEV
 
 The primary demo signal is the ATG v. Lane ruling on advance notice bylaws (`gc-cowork-discovery/operating use case`). Past signals (`PAST_SIGNALS`) stay out of the attention pane; two have past workstreams, which load as real workstreams (`src/workstreams/pastWorkstreams.ts`) with pages and tasks on the calendar.
 
+On Home, a new signal (no workstream yet) is a compact, fully clickable card above Your Focus (its button reads View), present only while one waits: a meta row ("New court ruling" and the issuer, with an act-by badge at the right: Act this week, Act within 2 weeks, Act within 6 weeks, Act within N months, No deadline; red within 14 days, amber within 45, green beyond), then the title over one sentence with what it is, why it matters to Acme, and the key date. The **Signals** page (`/signals`, in the left nav with the Atlas ProductUpdates icon and a dot while a new signal waits) lists every signal, newest first, so one the GC dismissed or snoozed can be found and restored. On the new signal card, each signal type has its own icon (`SignalTypeIcon`): Book for a court ruling, Rule for a regulatory change, Flag for an enforcement action, Building for a peer filing. Atlas's `Scale` icon is a ruler, not scales of justice.
+
 ### Workstreams and history
 
 The OOUX Project object is called a **workstream** everywhere: in the UI, in routes (`/workstreams/...`), and in code (`src/workstreams`, `Workstream`, `useWorkstreamStore`). Each task keeps a **history** of messages, actions (by Cowork or the GC, with the plan rule applied when there is one) and files; the UI calls this the **timeline** (`TimelineList`). It opens on the last two days, then steps to 10 more, then all. On the workstream page each task has its own collapsed **Activity** accordion (`TaskActivity`, a quiet row on `surface.subtle` under the task's files) that opens that task's timeline.
@@ -161,7 +163,7 @@ The Diligent writing style is following the Microsoft Writing Style Guide. Consu
 
 **Use sentence-style capitalization.** Everything is lowercase except the first word in a sentence and proper nouns.
 
-**Exception: card headers use Title Case.** Headers of cards and card-like sections (for example "Status Summary", "Communication Thread", "Tasks and Signals", dialog section labels) capitalize every major word; short articles, conjunctions, and prepositions stay lowercase ("Chat with Cowork"). Buttons, labels, and body text stay sentence case.
+**Exception: card headers use Title Case.** Headers of cards and card-like sections (for example "Status Summary", "Communication Thread", "Your Focus", dialog section labels) capitalize every major word; short articles, conjunctions, and prepositions stay lowercase ("Chat with Cowork"). Buttons, labels, and body text stay sentence case.
 
 - ✅ Be friendly, concise, and solution-focused.
 - ✅ Use “you” and “we”; use contractions; use active voice.

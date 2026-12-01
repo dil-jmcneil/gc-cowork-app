@@ -11,6 +11,8 @@ export type AttentionItem = {
   badge: string;
   title: string;
   summary: string;
+  /** The signal card's one sentence: what it is, why it matters to Acme, and the key date. */
+  brief: string;
   relatedPolicy: string;
   /** Why Cowork surfaced it to this user, shown in the title's info tooltip. */
   whySurfaced: string;
@@ -24,6 +26,8 @@ export const ATTENTION_ITEMS: AttentionItem[] = [
     badge: "New",
     title: ATG_RULING.title,
     summary: ATG_RULING.summary,
+    brief:
+      "Delaware's ATG ruling exposes gaps in Acme's 2008 nomination bylaw, which needs fixing before the nomination window opens Jan 8.",
     relatedPolicy: "Bylaws Article II, Section 8: advance notice of director nominations",
     whySurfaced:
       "Surfaced because Acme is a Delaware company, your advance notice bylaw predates the ruling, and you own the bylaws.",
@@ -35,6 +39,7 @@ export const ATTENTION_ITEMS: AttentionItem[] = [
     badge: "New",
     title: EU_AI_ACT.title,
     summary: EU_AI_ACT.summary,
+    brief: "EU rules now require marking AI-generated content, which covers Acme's AI assistant from Dec 2.",
     relatedPolicy: "AI Act Article 50(2): marking AI-generated content",
     whySurfaced: "Surfaced because Acme's software has an AI assistant that generates text and images for EU customers.",
   },

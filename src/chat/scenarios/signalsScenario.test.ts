@@ -77,7 +77,7 @@ test("there are five past signals of mixed types, two with past workstreams, all
   expect(new Set(PAST_SIGNALS.map(signalType)).size).toBeGreaterThanOrEqual(3);
   expect(PAST_SIGNALS.filter((i) => i.pastWorkstream)).toHaveLength(2);
   for (const signal of PAST_SIGNALS) {
-    expect(signal.issuedDate < "2026-11-03", signal.id).toBe(true);
+    expect(signal.issuedDate < ATG_RULING.issuedDate, signal.id).toBe(true);
     expect(signal.status, signal.id).not.toBe("New");
   }
 });

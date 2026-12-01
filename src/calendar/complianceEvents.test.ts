@@ -2,6 +2,7 @@ import { deriveCalendarEvents } from "@/calendar/complianceEvents";
 import type { Workstream } from "@/workstreams/workstream";
 import { DIRECTORY } from "@/workstreams/people";
 import { ATG_RULING, SIGNALS, PAST_SIGNALS } from "@/signals/signals";
+import { SEED_WORKSTREAMS } from "@/workstreams/workstreamStore";
 
 const NOW = new Date("2026-11-01T00:00:00Z");
 const owner = (name: string) => DIRECTORY.find((p) => p.label === name)!;
@@ -189,4 +190,12 @@ describe("priority labels", () => {
       expect(event.workstream?.name, event.id).toBeTruthy();
     }
   });
+});
+
+test("an overdue task still waiting on another shows Blocked, with no nudge", () => {
+  const eu = SEED_WORKSTREAMS.find((w) => w.id === "eu-ai-act-marking")!;
+  const marking = deriveCalendarEvents([eu], new Date("2026-12-03T12:00:00Z")).find((e) => e.id === "marking")!;
+  expect(marking.priority).toEqual({ label: "Blocked", color: "error" });
+  expect(marking.attention).toBeUndefined();
+  expect(marking.description).toBe("EU AI marking readiness — waiting on your review of the task before it");
 });

@@ -29,6 +29,8 @@ export type WorkstreamTask = {
   history: HistoryEntry[];
   /** Hand-written summary for a scripted story; otherwise one is generated. */
   statusSummary?: string;
+  /** For scripted story tasks: when their status line's activity happened, if their history doesn't show it. */
+  updatedAt?: string;
   /**
    * The owner says it's done, but the GC confirms before it closes, e.g. when
    * the owner is outside the company. The task stays open until then.

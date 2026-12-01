@@ -1,4 +1,4 @@
-import { Box, InputAdornment, TextField, Typography, useTheme } from "@mui/material";
+import { Badge, Box, InputAdornment, TextField, Typography, useTheme } from "@mui/material";
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { NavLink as RouterNavLink, useNavigate } from "react-router";
 
@@ -10,11 +10,13 @@ import AddCircleIcon from "@diligentcorp/atlas-react-bundle/icons/AddCircle";
 import CalendarIcon from "@diligentcorp/atlas-react-bundle/icons/Calendar";
 import HomeIcon from "@diligentcorp/atlas-react-bundle/icons/Home";
 import ProjectsIcon from "@diligentcorp/atlas-react-bundle/icons/Projects";
+import ProductUpdatesIcon from "@diligentcorp/atlas-react-bundle/icons/ProductUpdates";
 import SearchIcon from "@diligentcorp/atlas-react-bundle/icons/Search";
 
 import { expandPrototypeSideNav } from "./configureAtlasPrototypeNav.js";
 import { DEFAULT_CHAT_PREVIEW, useChatStore, type ChatRecord } from "./chat/chatStore.js";
 import { useMvpScopeStore } from "./demo/mvpScopeStore.js";
+import { useNewSignals } from "./home/useNewSignals.js";
 import { useWorkstreamStore } from "./workstreams/workstreamStore.js";
 import {
   commandCenterNavRowInnerSx,
@@ -79,6 +81,7 @@ export default function CommandCenterNavigation() {
   const chats = useChatStore((s) => s.chats);
   // Q4 MVP: no Workstreams nav item; you reach a workstream from its attention card or calendar tasks.
   const q4Mvp = useMvpScopeStore((s) => s.q4Mvp);
+  const hasNewSignals = useNewSignals().length > 0;
 
   const chatHistoryItems = buildChatHistoryItems(chats);
   const chatHistoryVisibleItems = chatHistoryItems.slice(0, VISIBLE_HISTORY_COUNT);
@@ -108,6 +111,12 @@ export default function CommandCenterNavigation() {
         }}
       >
         <RoutedAINavLink to="/" label="Home" end icon={<HomeIcon slot="icon" />} />
+        <RoutedAINavLink
+          to="/signals"
+          label="Signals"
+          icon={<ProductUpdatesIcon slot="icon" />}
+          trailing={hasNewSignals ? <NewSignalDot slot="trailing" /> : null}
+        />
         {q4Mvp ? null : <WorkstreamsNavSection />}
         <RoutedAINavLink
           to="/compliance-calendar"
@@ -144,6 +153,12 @@ export default function CommandCenterNavigation() {
           label="Home"
           icon={<HomeIcon aria-hidden fontSize="small" />}
           onClick={() => navigate("/")}
+        />
+        <CommandCenterCompactNavButton
+          label={hasNewSignals ? "Signals, new signal" : "Signals"}
+          icon={<ProductUpdatesIcon aria-hidden fontSize="small" />}
+          onClick={() => navigate("/signals")}
+          dot={hasNewSignals}
         />
         {q4Mvp ? null : (
           <CommandCenterCompactNavButton
@@ -325,14 +340,29 @@ function NavSearchField({
   );
 }
 
+/**
+ * The Atlas Badge's small red dot, standalone beside the Signals label: a new
+ * signal is waiting. Its accessible name says so, since the dot has no text.
+ */
+function NewSignalDot({ slot }: { slot?: string }) {
+  return (
+    <Box component="span" slot={slot} role="img" aria-label="New signal" sx={{ display: "inline-flex", width: 8, height: 8 }}>
+      <Badge variant="dot" sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }} />
+    </Box>
+  );
+}
+
 function CommandCenterCompactNavButton({
   label,
   icon,
   onClick,
+  dot = false,
 }: {
   label: string;
   icon: ReactNode;
   onClick: () => void;
+  /** Shows the Atlas Badge dot at the icon's top right. */
+  dot?: boolean;
 }) {
   const { tokens } = useTheme();
   return (
@@ -360,7 +390,9 @@ function CommandCenterCompactNavButton({
         },
       }}
     >
-      {icon}
+      <Badge variant="dot" invisible={!dot}>
+        {icon}
+      </Badge>
     </Box>
   );
 }
