@@ -133,3 +133,10 @@ test("the action list says what each blocked or delayed task needs, yours first"
   const climate = workstreamAttention(PAST_WORKSTREAMS.find((w) => w.name === "Climate disclosure readiness")!, NOW);
   expect(climate.actions.map((a) => a.text)).toEqual(["Nudge Maya: due Nov 2, not done yet."]);
 });
+
+test("an overdue task still waiting on another isn't one to nudge", () => {
+  const eu = SEED_WORKSTREAMS.find((w) => w.id === "eu-ai-act-marking")!;
+  const { waitingOnOthers } = workstreamAttention(eu, new Date("2026-12-03T12:00:00Z"));
+  expect(waitingOnOthers.map((i) => i.task.id)).not.toContain("marking");
+  expect(waitingOnOthers.map((i) => i.task.id)).not.toContain("detect");
+});
