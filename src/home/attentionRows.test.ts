@@ -4,25 +4,31 @@ import { SEED_WORKSTREAMS } from "@/workstreams/workstreamStore";
 import type { Workstream } from "@/workstreams/workstream";
 
 import { ATTENTION_ITEMS } from "./attentionItems";
-import { attentionRows } from "./attentionRows";
+import { focusRows, newSignals } from "./attentionRows";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 
-test("a new signal with no workstream offers to create one", () => {
-  const rows = attentionRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  const atg = rows.find((r) => r.id === ATG_RULING.id)!;
-  expect(atg.status).toEqual({ label: "New", color: "information" });
+test("a signal with no workstream is a new signal, named for what it is", () => {
+  const signals = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS);
+  expect(signals.map((s) => s.id)).toEqual([ATG_RULING.id]);
+  const [atg] = signals;
   expect(atg.source).toEqual({ name: "Delaware Court of Chancery", kind: "Court ruling" });
-  expect(atg.action).toEqual({
-    kind: "create",
-    label: "View ruling",
-    href: `/workstreams/new?signal=${ATG_RULING.id}`,
-  });
+  expect(atg.receivedAt).toBe("Today 6:40 am");
+  expect(atg.action).toEqual({ label: "View ruling", href: `/workstreams/new?signal=${ATG_RULING.id}` });
 });
 
-test("a signal with a workstream gives way to the tasks that need you", () => {
-  const rows = attentionRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  expect(rows.some((r) => r.id === EU_AI_ACT.id)).toBe(false);
+test("a signal stops being new once it has a workstream", () => {
+  const atgWorkstream = { ...SEED_WORKSTREAMS[0], id: "atg", sourceSignalId: ATG_RULING.id };
+  expect(newSignals(ATTENTION_ITEMS, [...SEED_WORKSTREAMS, atgWorkstream])).toEqual([]);
+});
+
+test("new signals stay out of the focus table", () => {
+  const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
+  expect(rows.some((r) => r.id === ATG_RULING.id || r.id === EU_AI_ACT.id)).toBe(false);
+});
+
+test("a signal's workstream puts its tasks that need you in the focus table", () => {
+  const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
   const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
   expect(review.title).toBe("Confirm who built the AI assistant");
   expect(review.source).toEqual({ name: "EU AI marking readiness", kind: "Workstream" });
@@ -36,14 +42,14 @@ test("a signal with a workstream gives way to the tasks that need you", () => {
 });
 
 test("an overdue task in any workstream asks you to nudge its owner", () => {
-  const rows = attentionRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
+  const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
   const vendor = rows.find((r) => r.id.endsWith(":climate-assurance"))!;
   expect(vendor.status).toEqual({ label: "Overdue", color: "error" });
   expect(vendor.action).toMatchObject({ kind: "nudge", label: "Nudge", taskId: "climate-assurance" });
 });
 
 test("tasks that don't need you get no row", () => {
-  const rows = attentionRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
+  const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
   expect(rows.some((r) => r.id.endsWith(":marking") || r.id.endsWith(":detect"))).toBe(false);
 });
 
@@ -53,14 +59,13 @@ test("a signal's workstream with nothing waiting on you keeps one row to view it
     ...eu,
     plan: { ...eu.plan, tasks: eu.plan.tasks.map((t) => ({ ...t, awaitingReview: false, deadline: "2026-12-20" })) },
   };
-  const rows = attentionRows(ATTENTION_ITEMS, [calm], NOW);
+  const rows = focusRows(ATTENTION_ITEMS, [calm], NOW);
   const view = rows.find((r) => r.id === EU_AI_ACT.id)!;
   expect(view.status).toEqual({ label: "On track", color: "information" });
   expect(view.action).toEqual({ kind: "view", label: "View workstream", href: "/workstreams/eu-ai-act-marking" });
 });
 
-test("rows put overdue work first, then reviews, then new signals", () => {
-  const labels = attentionRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW).map((r) => r.status.label);
+test("focus rows put overdue work first, then reviews", () => {
+  const labels = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW).map((r) => r.status.label);
   expect(labels.indexOf("Overdue")).toBeLessThan(labels.indexOf("Needs your review"));
-  expect(labels.indexOf("Needs your review")).toBeLessThan(labels.indexOf("New"));
 });

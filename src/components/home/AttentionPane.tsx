@@ -1,5 +1,4 @@
 import BellIcon from "@diligentcorp/atlas-react-bundle/icons/Bell";
-import InfoIcon from "@diligentcorp/atlas-react-bundle/icons/Info";
 import MoreIcon from "@diligentcorp/atlas-react-bundle/icons/More";
 import SnoozeIcon from "@diligentcorp/atlas-react-bundle/icons/Snooze";
 import TrashIcon from "@diligentcorp/atlas-react-bundle/icons/Trash";
@@ -22,7 +21,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Tooltip,
   Typography,
   useTheme,
 } from "@mui/material";
@@ -30,10 +28,11 @@ import { visuallyHidden } from "@mui/utils";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { NewSignalCard } from "@/components/home/NewSignalCard";
 import { SignalDialog } from "@/components/home/SignalDialog";
 import { useMvpScopeStore } from "@/demo/mvpScopeStore";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
-import { attentionRows, type AttentionRow } from "@/home/attentionRows";
+import { focusRows, newSignals, type AttentionRow, type NewSignal } from "@/home/attentionRows";
 import { attentionView, nextMonday, useAttentionStore } from "@/home/attentionStore";
 import { SPACE } from "@/lib/layout";
 import { SIGNALS } from "@/signals/signals";
@@ -45,12 +44,13 @@ type Toast = { message: string; undo?: () => void };
 type MenuAction = { label: string; detail: string; icon: ReactNode; onClick: () => void };
 
 /**
- * What the GC needs to move, as one Atlas table: new signals to turn into
- * workstreams, and tasks in any workstream that wait on them. Each row's
- * button changes with what it needs: View ruling (or rule, action, filing), Review, Nudge, or
- * View workstream. The row menu snoozes it until next Monday or dismisses it.
+ * The home page's work list. A new signal, when there is one, gets its own
+ * card on top: few arrive, and each starts a workstream. Below it, Your Focus
+ * is one Atlas table of the tasks that wait on the GC, whose button changes
+ * with what each needs: Review, Nudge, or View workstream. Each card and row
+ * menu snoozes it until next Monday or dismisses it.
  */
-export function AttentionPane({ heading = "Tasks and Signals" }: { heading?: string }) {
+export function AttentionPane({ heading = "Your Focus" }: { heading?: string }) {
   const { tokens } = useTheme();
   const [openSignalId, setOpenSignalId] = useState<string | null>(null);
   const [showSnoozed, setShowSnoozed] = useState(false);
@@ -62,7 +62,8 @@ export function AttentionPane({ heading = "Tasks and Signals" }: { heading?: str
   const navigate = useNavigate();
 
   const now = new Date();
-  const view = attentionView(attentionRows(ATTENTION_ITEMS, workstreams, now), store, now);
+  const view = attentionView(focusRows(ATTENTION_ITEMS, workstreams, now), store, now);
+  const signals = attentionView(newSignals(ATTENTION_ITEMS, workstreams), store, now).active;
   const openSignal = SIGNALS.find((s) => s.id === openSignalId) ?? null;
   const muted = tokens.semantic.color.type.muted.value;
 
@@ -75,95 +76,127 @@ export function AttentionPane({ heading = "Tasks and Signals" }: { heading?: str
       return;
     }
     // Post-MVP views open the signal first; the MVP goes straight to the workstream.
-    if (showPostMvpViews && (action.kind === "create" || action.kind === "view")) setOpenSignalId(row.id);
+    if (showPostMvpViews && action.kind === "view") setOpenSignalId(row.id);
     else navigate(action.href);
   };
-  const snooze = (row: AttentionRow) => {
+  const openSignalCard = (signal: NewSignal) => {
+    store.markSeen(signal.id);
+    if (showPostMvpViews) setOpenSignalId(signal.id);
+    else navigate(signal.action.href);
+  };
+  const snooze = (row: { id: string }) => {
     store.snooze(row.id);
     setToast({
       message: `Snoozed until ${SNOOZE_DATE.format(nextMonday(new Date()))}.`,
       undo: () => useAttentionStore.getState().unsnooze(row.id),
     });
   };
-  const dismiss = (row: AttentionRow) => {
+  const dismiss = (row: { id: string }) => {
     store.dismiss(row.id);
     setToast({ message: "Dismissed.", undo: () => useAttentionStore.getState().restore(row.id) });
   };
 
   return (
-    <Stack gap={SPACE.block} component="section" aria-labelledby="attention-pane-heading">
-      <Stack gap={SPACE.pair}>
-        <Typography
-          id="attention-pane-heading"
-          variant="h6"
-          component="h2"
-          sx={{ color: tokens.semantic.color.type.default.value, fontWeight: tokens.semantic.fontWeight.emphasis.value }}
-        >
-          {heading}
-        </Typography>
-        <Typography variant="body1" sx={{ color: muted }}>
-          New signals and the tasks waiting on you, most urgent first.
-        </Typography>
-      </Stack>
-
-      {view.active.length ? (
-        <AttentionTable
-          ariaLabel="Items that need your attention"
-          rows={view.active.map(({ item, backFromSnooze }) => ({
-            row: item,
-            chip: backFromSnooze ? <Chip variant="outlined" size="small" icon={<BellIcon />} label="Back from snooze" /> : null,
-            menu: [
-              { label: "Snooze", detail: "Resurfaces next Monday", icon: <SnoozeIcon />, onClick: () => snooze(item) },
-              { label: "Dismiss", detail: "Delete permanently", icon: <TrashIcon />, onClick: () => dismiss(item) },
-            ],
-          }))}
-          onAct={act}
-        />
-      ) : (
-        <Typography variant="body1" sx={{ color: muted }}>
-          You're all caught up.
-        </Typography>
-      )}
-
-      {view.snoozed.length ? (
-        <Stack gap={SPACE.group}>
-          <Button
-            variant="text"
-            size="small"
-            onClick={() => setShowSnoozed((v) => !v)}
-            aria-expanded={showSnoozed}
-            sx={{ alignSelf: "flex-start" }}
+    <Stack gap={SPACE.section}>
+      {signals.length ? (
+        <Stack gap={SPACE.block} component="section" aria-labelledby="new-signal-heading">
+          <Typography
+            id="new-signal-heading"
+            variant="h6"
+            component="h2"
+            sx={{ color: tokens.semantic.color.type.default.value, fontWeight: tokens.semantic.fontWeight.emphasis.value }}
           >
-            {showSnoozed ? "Hide snoozed" : `Snoozed (${view.snoozed.length})`}
-          </Button>
-          {showSnoozed ? (
-            <AttentionTable
-              ariaLabel="Snoozed items"
-              rows={view.snoozed.map(({ item, until }) => ({
-                row: item,
-                chip: (
-                  <Chip
-                    variant="outlined"
-                    size="small"
-                    icon={<SnoozeIcon />}
-                    label={`Snoozed until ${SNOOZE_DATE.format(new Date(until))}`}
-                  />
-                ),
-                menu: [
-                  {
-                    label: "Unsnooze",
-                    detail: "Back in your brief now",
-                    icon: <BellIcon />,
-                    onClick: () => store.unsnooze(item.id),
-                  },
-                  { label: "Dismiss", detail: "Delete permanently", icon: <TrashIcon />, onClick: () => dismiss(item) },
-                ],
-              }))}
-              onAct={act}
-            />
-          ) : null}
+            {signals.length === 1 ? "New Signal" : "New Signals"}
+          </Typography>
+          <Stack gap={SPACE.group}>
+            {signals.map(({ item }) => (
+              <NewSignalCard
+                key={item.id}
+                signal={item}
+                onOpen={() => openSignalCard(item)}
+                onSnooze={() => snooze(item)}
+                onDismiss={() => dismiss(item)}
+              />
+            ))}
+          </Stack>
         </Stack>
       ) : null}
+
+      <Stack gap={SPACE.block} component="section" aria-labelledby="attention-pane-heading">
+        <Stack gap={SPACE.pair}>
+          <Typography
+            id="attention-pane-heading"
+            variant="h6"
+            component="h2"
+            sx={{ color: tokens.semantic.color.type.default.value, fontWeight: tokens.semantic.fontWeight.emphasis.value }}
+          >
+            {heading}
+          </Typography>
+          <Typography variant="body1" sx={{ color: muted }}>
+            The tasks waiting on you, most urgent first.
+          </Typography>
+        </Stack>
+
+        {view.active.length ? (
+          <AttentionTable
+            ariaLabel="Tasks that need you"
+            rows={view.active.map(({ item, backFromSnooze }) => ({
+              row: item,
+              chip: backFromSnooze ? <Chip variant="outlined" size="small" icon={<BellIcon />} label="Back from snooze" /> : null,
+              menu: [
+                { label: "Snooze", detail: "Resurfaces next Monday", icon: <SnoozeIcon />, onClick: () => snooze(item) },
+                { label: "Dismiss", detail: "Delete permanently", icon: <TrashIcon />, onClick: () => dismiss(item) },
+              ],
+            }))}
+            onAct={act}
+          />
+        ) : (
+          <Typography variant="body1" sx={{ color: muted }}>
+            You're all caught up.
+          </Typography>
+        )}
+
+        {view.snoozed.length ? (
+          <Stack gap={SPACE.group}>
+            <Button
+              variant="text"
+              size="small"
+              onClick={() => setShowSnoozed((v) => !v)}
+              aria-expanded={showSnoozed}
+              sx={{ alignSelf: "flex-start" }}
+            >
+              {showSnoozed ? "Hide snoozed" : `Snoozed (${view.snoozed.length})`}
+            </Button>
+            {showSnoozed ? (
+              <AttentionTable
+                ariaLabel="Snoozed items"
+                rows={view.snoozed.map(({ item, until }) => ({
+                  row: item,
+                  chip: (
+                    <Chip
+                      variant="outlined"
+                      size="small"
+                      icon={<SnoozeIcon />}
+                      label={`Snoozed until ${SNOOZE_DATE.format(new Date(until))}`}
+                    />
+                  ),
+                  menu: [
+                    {
+                      label: "Unsnooze",
+                      detail: "Back in your brief now",
+                      icon: <BellIcon />,
+                      onClick: () => store.unsnooze(item.id),
+                    },
+                    { label: "Dismiss", detail: "Delete permanently", icon: <TrashIcon />, onClick: () => dismiss(item) },
+                  ],
+                }))}
+                onAct={act}
+              />
+            ) : null}
+          </Stack>
+        ) : null}
+
+      </Stack>
 
       <SignalDialog signal={openSignal} onClose={() => setOpenSignalId(null)} />
 
@@ -255,23 +288,14 @@ function AttentionTableRow({ row, chip, menu, onAct }: TableEntry & { onAct: () 
     <TableRow>
       <TableCell>
         <Stack gap={SPACE.pair} alignItems="flex-start">
-          <Stack direction="row" alignItems="center" gap={SPACE.pair}>
-            <Typography
-              id={titleId}
-              variant="body1"
-              component="h3"
-              sx={{ fontWeight: tokens.semantic.fontWeight.emphasis.value }}
-            >
-              {row.title}
-            </Typography>
-            {row.whySurfaced ? (
-              <Tooltip title={row.whySurfaced} placement="top" arrow>
-                <IconButton size="small" aria-label="Why this was surfaced" sx={{ color: muted }}>
-                  <InfoIcon />
-                </IconButton>
-              </Tooltip>
-            ) : null}
-          </Stack>
+          <Typography
+            id={titleId}
+            variant="body1"
+            component="h3"
+            sx={{ fontWeight: tokens.semantic.fontWeight.emphasis.value }}
+          >
+            {row.title}
+          </Typography>
           <Typography variant="body1" sx={{ color: muted }}>
             {row.summary}
           </Typography>

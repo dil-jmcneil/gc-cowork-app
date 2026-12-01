@@ -7,30 +7,27 @@ import type { Workstream, WorkstreamTask } from "@/workstreams/workstream";
 import type { AttentionItem } from "./attentionItems";
 
 export type AttentionRowStatus = {
-  label: "Overdue" | "Needs your review" | "No reply" | "New" | "On track";
+  label: "Overdue" | "Needs your review" | "No reply" | "On track";
   color: "error" | "warning" | "information";
 };
 
 export type AttentionRowAction =
-  | { kind: "create"; label: string; href: string }
   | { kind: "review"; label: "Review"; href: string }
   | { kind: "nudge"; label: "Nudge"; workstreamId: string; taskId: string }
   | { kind: "view"; label: "View workstream"; href: string };
 
-/** One row of the attention table: a new signal, or a task that needs you to move it. */
+/** One row of the Your Focus table: a task that needs you to move it, or a quiet workstream. */
 export type AttentionRow = {
-  /** The signal id, or `workstreamId:taskId` for a task. Snooze and dismiss key on it. */
+  /** `workstreamId:taskId` for a task, or the signal id for a workstream row. Snooze and dismiss key on it. */
   id: string;
   title: string;
   summary: string;
-  /** Where it comes from: who issued a signal and its type, or a task's workstream. */
-  source: { name: string; kind: SignalType | "Workstream" };
+  /** The workstream the task belongs to. */
+  source: { name: string; kind: "Workstream" };
   /** A task's owner, e.g. for the nudge confirmation. */
   owner?: string;
   status: AttentionRowStatus;
   action: AttentionRowAction;
-  /** Why Cowork surfaced a signal, for its info tooltip. */
-  whySurfaced?: string;
   /** ISO date that orders rows of the same status. */
   due: string;
 };
@@ -39,8 +36,7 @@ const RANK: Record<AttentionRowStatus["label"], number> = {
   Overdue: 0,
   "Needs your review": 1,
   "No reply": 2,
-  New: 3,
-  "On track": 4,
+  "On track": 3,
 };
 
 /** A new signal's button opens it, named for what it is. */
@@ -81,32 +77,51 @@ function taskRows(workstream: Workstream, now: Date): AttentionRow[] {
   ];
 }
 
-/**
- * What the GC needs to move, in one list: new signals to turn into
- * workstreams, and tasks in any workstream that wait on them. A signal with a
- * workstream gives way to that workstream's tasks; if none need the GC, one
- * row stays to view it. Overdue work comes first, then reviews, then new
- * signals, each by date.
- */
-export function attentionRows(signalItems: AttentionItem[], workstreams: Workstream[], now: Date): AttentionRow[] {
-  const rows: AttentionRow[] = [];
+/** A new signal: one with no workstream yet, shown as a card above Your Focus. */
+export type NewSignal = {
+  id: string;
+  title: string;
+  summary: string;
+  /** Who issued it, and its type. */
+  source: { name: string; kind: SignalType };
+  /** When Cowork surfaced it, as shown. */
+  receivedAt: string;
+  /** Why Cowork surfaced it, for the title's info tooltip. */
+  whySurfaced: string;
+  /** Opens the signal to start its workstream. */
+  action: { label: string; href: string };
+};
 
-  for (const item of signalItems) {
-    const signal = SIGNALS.find((s) => s.id === item.id);
-    const workstream = workstreams.find((w) => w.sourceSignalId === item.id);
-    if (!workstream) {
-      rows.push({
+/** Signals that don't have a workstream yet. Few arrive, so each gets its own card. */
+export function newSignals(signalItems: AttentionItem[], workstreams: Workstream[]): NewSignal[] {
+  return signalItems
+    .filter((item) => !workstreams.some((w) => w.sourceSignalId === item.id))
+    .map((item) => {
+      const signal = SIGNALS.find((s) => s.id === item.id);
+      const kind = signal ? signalType(signal) : (item.source as SignalType);
+      return {
         id: item.id,
         title: item.title,
         summary: signal?.plan?.brief.headline ?? item.summary,
-        source: { name: signal?.source ?? item.source, kind: signal ? signalType(signal) : (item.source as SignalType) },
-        status: { label: "New", color: "information" },
-        action: { kind: "create", label: VIEW_LABEL[signal ? signalType(signal) : (item.source as SignalType)], href: `/workstreams/new?signal=${encodeURIComponent(item.id)}` },
+        source: { name: signal?.source ?? item.source, kind },
+        receivedAt: item.receivedAt,
         whySurfaced: item.whySurfaced,
-        due: signal?.deadlines[0]?.date ?? "9999-12-31",
-      });
-      continue;
-    }
+        action: { label: VIEW_LABEL[kind], href: `/workstreams/new?signal=${encodeURIComponent(item.id)}` },
+      };
+    });
+}
+
+/**
+ * The Your Focus table: tasks in any workstream that wait on the GC. A
+ * signal's workstream with nothing waiting on them keeps one row to view it.
+ * Overdue work comes first, then reviews, then unanswered follow-ups, each by date.
+ */
+export function focusRows(signalItems: AttentionItem[], workstreams: Workstream[], now: Date): AttentionRow[] {
+  const rows: AttentionRow[] = [];
+
+  for (const item of signalItems) {
+    const workstream = workstreams.find((w) => w.sourceSignalId === item.id);
+    if (!workstream) continue;
     const allDone = workstream.plan.tasks.every((t) => t.status === "Done");
     if (!allDone && !taskRows(workstream, now).length) {
       const next = workstream.plan.tasks.filter((t) => t.status !== "Done").sort((a, b) => a.deadline.localeCompare(b.deadline))[0];
