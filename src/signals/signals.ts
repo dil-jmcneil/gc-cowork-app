@@ -14,13 +14,13 @@ export const ATG_RULING: Signal = {
   source: "Delaware Court of Chancery",
   sourceUrl: "https://www.courts.delaware.gov/opinions/download.aspx?id=400580",
   citation: "ATG Capital Opportunities Fund LP v. Lane, C.A. No. 2026-0447-LWW",
-  history: "Affirmed by the Delaware Supreme Court on Oct 8, 2026",
+  history: "Affirmed by the Delaware Supreme Court on Nov 30, 2026",
   tags: [
     { kind: "type", label: "Court ruling" },
     { kind: "jurisdiction", label: "Delaware" },
     { kind: "topic", label: "Advance notice bylaws" },
   ],
-  issuedDate: "2026-08-28",
+  issuedDate: "2026-11-30",
   status: "New",
   deadlines: [
     {
