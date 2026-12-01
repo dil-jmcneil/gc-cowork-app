@@ -306,6 +306,7 @@ export const PAST_SIGNALS: Signal[] = [
           due: "2026-11-02",
           status: "In progress",
           statusSummary: "Maya has two vendor quotes but hasn't picked one. Cowork followed up on Oct 30 and Nov 2.",
+          updatedOn: "2026-11-02",
         },
         {
           id: "climate-briefing",
@@ -398,6 +399,7 @@ export const PAST_SIGNALS: Signal[] = [
           due: "2026-11-12",
           status: "Not started",
           statusSummary: "Alex is holding a slot in the Nov 12 Audit Committee pre-read for the updated plan.",
+          updatedOn: "2026-11-03",
         },
       ],
     },

@@ -30,6 +30,7 @@ function fromPastSignal(signal: Signal, past: PastWorkstream): Workstream {
       deadline: t.due,
       status: t.status,
       statusSummary: t.statusSummary,
+      ...(t.updatedOn ? { updatedAt: `${t.updatedOn}T14:00:00.000Z` } : {}),
       history: [],
     };
     return { ...task, history: [assignmentEmail(task, createdAt)] };

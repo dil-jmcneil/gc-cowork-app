@@ -30,7 +30,15 @@ export type AttentionRow = {
   action: AttentionRowAction;
   /** ISO date that orders rows of the same status. */
   due: string;
+  /** When the task (or, for a workstream row, any of its tasks) last changed: its latest history entry. */
+  updatedAt: string;
 };
+
+/** The latest history entry (or scripted update) across these tasks, or the workstream's start when there's none. */
+const lastUpdate = (workstream: Workstream, tasks: WorkstreamTask[]) =>
+  tasks
+    .flatMap((t) => [...t.history.map((h) => h.sentAt), ...(t.updatedAt ? [t.updatedAt] : [])])
+    .reduce((latest, at) => (at > latest ? at : latest), workstream.createdAt);
 
 const RANK: Record<AttentionRowStatus["label"], number> = {
   Overdue: 0,
@@ -58,6 +66,7 @@ function taskRows(workstream: Workstream, now: Date): AttentionRow[] {
     source: { name: workstream.name, kind: "Workstream" } as const,
     owner: task.delegate.label,
     due: task.deadline,
+    updatedAt: lastUpdate(workstream, [task]),
   });
   return [
     ...waitingOnYou.map(({ task }) => ({
@@ -139,7 +148,7 @@ export function newSignals(signalItems: AttentionItem[], workstreams: Workstream
         source: { name: signal?.source ?? item.source, kind },
         receivedAt: item.receivedAt,
         whySurfaced: item.whySurfaced,
-        action: { label: VIEW_LABEL[kind], href: `/workstreams/new?signal=${encodeURIComponent(item.id)}` },
+        action: { label: "View", href: `/workstreams/new?signal=${encodeURIComponent(item.id)}` },
       };
     });
 }
@@ -167,6 +176,7 @@ export function focusRows(signalItems: AttentionItem[], workstreams: Workstream[
         status: { label: "On track", color: "information" },
         action: { kind: "view", label: "View workstream", href: workstreamHref(workstream) },
         due: next.deadline,
+        updatedAt: lastUpdate(workstream, workstream.plan.tasks),
       });
     }
   }

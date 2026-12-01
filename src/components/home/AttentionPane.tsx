@@ -220,6 +220,8 @@ export function AttentionPane({ heading = "Your Focus" }: { heading?: string }) 
   );
 }
 
+const UPDATED = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
 /** Status and Action fit their content, so the item text gets the room. */
 const NARROW = { width: "1%", whiteSpace: "nowrap" } as const;
 
@@ -304,7 +306,12 @@ function AttentionTableRow({ row, chip, menu, onAct }: TableEntry & { onAct: () 
         </Stack>
       </TableCell>
       <TableCell sx={NARROW}>
-        <StatusIndicator color={row.status.color} label={row.status.label} />
+        <Stack gap={SPACE.pair} alignItems="flex-start">
+          <StatusIndicator color={row.status.color} label={row.status.label} />
+          <Typography variant="textMd" sx={{ color: muted }}>
+            Updated {UPDATED.format(new Date(row.updatedAt))}
+          </Typography>
+        </Stack>
       </TableCell>
       <TableCell sx={NARROW}>
         <Button variant="outlined" size="small" onClick={onAct} aria-describedby={titleId} sx={{ whiteSpace: "nowrap" }}>

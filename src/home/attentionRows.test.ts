@@ -8,13 +8,13 @@ import { focusRows, newSignals, signalPriority } from "./attentionRows";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 
-test("a signal with no workstream is a new signal, named for what it is", () => {
+test("a signal with no workstream is a new signal, opened with View", () => {
   const signals = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
   expect(signals.map((s) => s.id)).toEqual([ATG_RULING.id]);
   const [atg] = signals;
   expect(atg.source).toEqual({ name: "Delaware Court of Chancery", kind: "Court ruling" });
   expect(atg.receivedAt).toBe("Today 6:40 am");
-  expect(atg.action).toEqual({ label: "View ruling", href: `/workstreams/new?signal=${ATG_RULING.id}` });
+  expect(atg.action).toEqual({ label: "View", href: `/workstreams/new?signal=${ATG_RULING.id}` });
 });
 
 test("a signal stops being new once it has a workstream", () => {
@@ -108,4 +108,16 @@ test("a new signal's card shows its time sensitivity and a one-sentence summary"
   expect(atg.priority).toEqual({ label: "Act within 6 weeks", color: "warning", date: "2027-01-08" });
   expect(atg.summary).toMatch(/Jan 8/);
   expect(atg.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
+});
+
+test("a focus row carries when its task last changed", () => {
+  const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
+  const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
+  expect(review.updatedAt).toBe("2026-11-23T16:20:00.000Z");
+  for (const row of rows) expect(row.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("a story task's scripted update counts when its history doesn't show it", () => {
+  const vendor = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW).find((r) => r.id.endsWith(":climate-assurance"))!;
+  expect(vendor.updatedAt).toBe("2026-11-02T14:00:00.000Z");
 });

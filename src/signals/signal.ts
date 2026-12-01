@@ -72,6 +72,8 @@ export type PastWorkstreamTask = {
   status: TaskStatus;
   /** One line on the latest status and activity, as Cowork would write it. */
   statusSummary: string;
+  /** ISO date of the activity that status line describes, when it's after the workstream started. */
+  updatedOn?: string;
 };
 
 /** Something Cowork noticed that the GC may need to act on. Extends the OOUX regulatory change object. */
