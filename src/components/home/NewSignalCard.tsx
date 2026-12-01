@@ -81,7 +81,13 @@ export function NewSignalCard({
         <Stack gap={SPACE.pair}>
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={SPACE.group}>
             <Stack direction="row" alignItems="center" gap={SPACE.item} flexWrap="wrap" sx={{ color: muted }}>
-              <Stack direction="row" alignItems="center" gap={SPACE.pair}>
+              {/* Atlas notification blue marks it as new without reading as an error. */}
+              <Stack
+                direction="row"
+                alignItems="center"
+                gap={SPACE.pair}
+                sx={{ color: tokens.semantic.color.status.notification.text.value }}
+              >
                 <SignalTypeIcon type={signal.source.kind} />
                 <Typography variant="body1" sx={{ color: "inherit", fontWeight: tokens.semantic.fontWeight.bold.value }}>
                   New {signal.source.kind.toLowerCase()}
