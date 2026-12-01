@@ -17,6 +17,9 @@ export type SignalDeadline = {
   description?: string;
 };
 
+/** The kind of colleague a task needs, so the owner can be picked by role. */
+export type CollaboratorRole = "Privacy" | "Product" | "Engineering" | "Board and governance" | "Finance" | "Other";
+
 /** A task Cowork proposes when a workstream is drafted from the signal. */
 export type TaskTemplate = {
   /** Stable within the signal, so stories can find the task again. */
@@ -28,6 +31,8 @@ export type TaskTemplate = {
   ownerEmail: string;
   /** People kept informed, by email. */
   ccEmails: string[];
+  /** The kind of colleague the task needs. */
+  role?: CollaboratorRole;
   /** ISO date, yyyy-mm-dd. */
   due: string;
   /** The template id of a task that has to finish first. */
@@ -38,7 +43,7 @@ export type TaskTemplate = {
 
 /** The plan Cowork proposes for a signal: big-picture tasks plus the rules Cowork follows to work them. */
 export type PlanTemplate = {
-  /** The Create workstream summary: what the signal is, why it matters to Acme, and what Cowork suggests. */
+  /** The Create workstream summary: what the signal is, why it matters to the company, and what Cowork suggests. */
   brief: { headline: string; support: string[] };
   approach: string;
   tasks: TaskTemplate[];
@@ -140,7 +145,7 @@ export const SOURCE_LINK_LABEL: Record<SignalType, string> = {
 };
 
 /**
- * One label for a signal's "why it matters to Acme" list, whatever its type.
+ * One label for a signal's "why it matters to the company" list, whatever its type.
  * Court rulings used to say "Points for Counsel" and others "Reasons Relevant";
  * both described the same thing.
  */

@@ -1,0 +1,214 @@
+import type { A2uiComponent, A2uiSurface } from "@/chat/a2ui";
+import type { Company } from "@/company/company";
+import { ATTENTION_ITEMS } from "@/home/attentionItems";
+import { signalPriority } from "@/home/attentionRows";
+import { signalType, type CollaboratorRole, type PlannedSignal } from "@/signals/signal";
+import { EMAIL_PATTERN } from "@/workstreams/ownerForm";
+
+import type { PrivateAnswers } from "./onboardingStore";
+
+export type QuestionNumber = 1 | 2 | 3 | 4;
+
+export const QUESTION_OPTIONS = {
+  1: ["US only", "US and EU", "US, EU and UK", "Global"],
+  2: ["Media and publishing", "Software", "Financial services", "Education", "Other"],
+  4: ["Under 250", "250–1,000", "1,000+"],
+} as const;
+
+export const COLLABORATOR_ROLES: CollaboratorRole[] = [
+  "Privacy",
+  "Product",
+  "Engineering",
+  "Board and governance",
+  "Finance",
+  "Other",
+];
+
+export const NOT_SURE = "Not sure";
+
+let counter = 0;
+/** A surface id that's unique in the thread, so each card keeps its own read-only state. */
+const surfaceId = (prefix: string) => `${prefix}-${Date.now()}-${++counter}`;
+
+const text = (id: string, value: string, variant: "h6" | "body1" | "textMd" = "body1", muted = false): A2uiComponent => ({
+  id,
+  component: "Text",
+  text: value,
+  variant,
+  ...(muted ? { color: "muted" as const } : {}),
+});
+
+/** A Card whose body is a Column of the given components, in order. */
+function cardSurface(prefix: string, body: A2uiComponent[], dataModel: Record<string, unknown> = {}, extra: A2uiComponent[] = []): A2uiSurface {
+  return {
+    surfaceId: surfaceId(prefix),
+    root: "card",
+    components: [
+      { id: "card", component: "Card", child: "body" },
+      { id: "body", component: "Column", children: body.map((c) => c.id) },
+      ...body,
+      ...extra,
+    ],
+    dataModel,
+  };
+}
+
+/** Public path: "Is this your company?" with name and ticker, HQ, sector and products. */
+export function companyCard(c: Company): A2uiSurface {
+  return cardSurface("company", [
+    text("question", "Is this your company?", "textMd", true),
+    text("name", c.ticker ? `${c.legalName} (${c.ticker})` : c.legalName, "h6"),
+    text("hq", c.hq),
+    text("sector", c.sector),
+    text("products", c.products.join(", ")),
+    { id: "actions", component: "Row", children: ["yes", "no"] },
+  ], {}, [
+    { id: "yes", component: "Button", label: "Yes, that's us", action: { event: { name: "confirm_company" } } },
+    { id: "no", component: "Button", label: "Not quite", variant: "outlined", action: { event: { name: "not_quite" } } },
+  ]);
+}
+
+/** Close matches after "Not quite". Any of them carries on with the company's data. */
+export function matchCard(c: Company): A2uiSurface {
+  const names = [c.legalName, `${c.name} Global Ltd`, `${c.name} Ventures`];
+  return cardSurface("matches", [{ id: "options", component: "Row", children: names.map((_, i) => `match-${i}`) }], {}, names.map((name, i) => ({
+    id: `match-${i}`,
+    component: "Button" as const,
+    label: name,
+    variant: "outlined" as const,
+    action: { event: { name: "pick_match", context: { name } } },
+  })));
+}
+
+/** Private path: the offer to answer four questions. */
+export function questionOffer(c: Company): A2uiSurface {
+  return cardSurface("questions", [
+    text("title", "4 Quick Questions", "h6"),
+    text("about", `Where ${c.name} works, its industry, its regulators and its size.`, "body1", true),
+    { id: "actions", component: "Row", children: ["answer", "skip"] },
+  ], {}, [
+    { id: "answer", component: "Button", label: "Answer 4 questions", action: { event: { name: "answer_questions" } } },
+    { id: "skip", component: "Button", label: "Skip for now", variant: "outlined", action: { event: { name: "skip_questions" } } },
+  ]);
+}
+
+const includesEu = (regions?: string) => !!regions && (/\bEU\b/.test(regions) || regions === "Global");
+
+/** Question 3's chips, suggested from where the company works and its industry. */
+export function regulatorOptions(answers: PrivateAnswers): string[] {
+  const eu = includesEu(answers.regions);
+  if (answers.industry === "Media and publishing" && eu) {
+    return ["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", NOT_SURE];
+  }
+  return ["FTC", "SEC", "State attorneys general", ...(eu ? ["European Commission"] : []), NOT_SURE];
+}
+
+function questionText(n: QuestionNumber, c: Company): string {
+  switch (n) {
+    case 1:
+      return "Where do you do business?";
+    case 2:
+      return "What industry are you in?";
+    case 3:
+      return `Which regulators does ${c.name} deal with? Pick any.`;
+    case 4:
+      return "How many employees?";
+  }
+}
+
+/** One question: "Question N of 4", the question, its options and its own Skip. */
+export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnswers): A2uiSurface {
+  const question = String(n);
+  const skip: A2uiComponent = {
+    id: "skip",
+    component: "Button",
+    label: "Skip",
+    variant: "text",
+    action: { event: { name: "skip_question", context: { question } } },
+  };
+  const head = [text("step", `Question ${n} of 4`, "textMd", true), text("question", questionText(n, c), "h6")];
+  if (n === 3) {
+    return cardSurface(`question-${n}`, [
+      ...head,
+      { id: "chips", component: "ChoiceChips", value: { path: "/regulators" }, options: regulatorOptions(answers) },
+      { id: "actions", component: "Row", children: ["confirm", "skip"] },
+    ], { regulators: [] }, [
+      {
+        id: "confirm",
+        component: "Button",
+        label: "Confirm",
+        action: { event: { name: "confirm_regulators", context: { regulators: { path: "/regulators" } } } },
+      },
+      skip,
+    ]);
+  }
+  const options = QUESTION_OPTIONS[n];
+  return cardSurface(`question-${n}`, [
+    ...head,
+    { id: "options", component: "Row", children: options.map((_, i) => `option-${i}`) },
+    { id: "skip-row", component: "Row", children: ["skip"] },
+  ], {}, [
+    ...options.map((value, i) => ({
+      id: `option-${i}`,
+      component: "Button" as const,
+      label: value,
+      variant: "outlined" as const,
+      action: { event: { name: "answer", context: { question, value } } },
+    })),
+    skip,
+  ]);
+}
+
+/** The company's email domain, a field for more, and Confirm. */
+export function domainCard(c: Company): A2uiSurface {
+  return cardSurface("domains", [
+    text("domain", `@${c.domain}`, "h6"),
+    { id: "extra", component: "TextField", label: "Add a domain", value: { path: "/extra" }, placeholder: "example.com" },
+    { id: "confirm", component: "Button", label: "Confirm", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
+  ], { extra: "" });
+}
+
+const ROWS = 3;
+
+/** Three blank rows of Name, Email and "What they handle", none required, then Done and Skip. */
+export function collaboratorCard(): A2uiSurface {
+  const rows: A2uiComponent[] = [];
+  const fields: A2uiComponent[] = [];
+  for (let i = 0; i < ROWS; i++) {
+    const at = (field: string) => ({ path: `/rows/${i}/${field}` });
+    rows.push({ id: `row-${i}`, component: "Row", children: [`name-${i}`, `email-${i}`, `role-${i}`] });
+    fields.push(
+      { id: `name-${i}`, component: "TextField", label: "Name", value: at("name") },
+      { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), placeholder: "name@company.com", validationRegexp: EMAIL_PATTERN },
+      { id: `role-${i}`, component: "Select", label: "What they handle", value: at("role"), options: COLLABORATOR_ROLES },
+    );
+  }
+  return cardSurface("collaborators", [
+    ...rows,
+    { id: "actions", component: "Row", children: ["done", "skip"] },
+  ], { rows: Array.from({ length: ROWS }, () => ({ name: "", email: "", role: "" })) }, [
+    ...fields,
+    { id: "done", component: "Button", label: "Done", action: { event: { name: "save_collaborators", context: { rows: { path: "/rows" } } } } },
+    { id: "skip", component: "Button", label: "Skip", variant: "outlined", action: { event: { name: "skip_collaborators" } } },
+  ]);
+}
+
+const titleCase = (s: string) => s.replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+/** The first signal, matching Home's New Signal card: header, priority, title, brief, then the two actions. */
+export function signalCard(signal: PlannedSignal, now: Date): A2uiSurface {
+  const jurisdiction = signal.tags.find((t) => t.kind === "jurisdiction")?.label;
+  const header = ["New Signal", titleCase(signalType(signal)), ...(jurisdiction ? [jurisdiction] : [])].join(" · ");
+  const priority = signalPriority(signal.deadlines.map((d) => d.date), now);
+  const brief = ATTENTION_ITEMS.find((item) => item.id === signal.id)?.brief ?? signal.summary;
+  return cardSurface("signal", [
+    text("header", header, "textMd", true),
+    { id: "priority", component: "StatusIndicator", label: priority.label, color: priority.color },
+    text("title", signal.title, "h6"),
+    text("brief", brief),
+    { id: "actions", component: "Row", children: ["create", "later"] },
+  ], {}, [
+    { id: "create", component: "Button", label: "Create workstream", action: { event: { name: "create_workstream" } } },
+    { id: "later", component: "Button", label: "Not now", variant: "outlined", action: { event: { name: "not_now" } } },
+  ]);
+}

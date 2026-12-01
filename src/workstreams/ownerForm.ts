@@ -12,7 +12,7 @@ export const START_WORKSTREAM_ACTION = "Start workstream";
 /** The owner form's submit event. */
 export const ASSIGN_OWNERS_EVENT = "assign_owners";
 
-const EMAIL_PATTERN = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
+export const EMAIL_PATTERN = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$";
 
 export function asksToAddOwners(text: string): boolean {
   const message = text.trim();

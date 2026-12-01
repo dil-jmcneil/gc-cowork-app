@@ -10,34 +10,34 @@ const NOW = new Date("2026-11-24T12:00:00Z");
 
 test("a signal with no workstream is a new signal, opened with View", () => {
   const signals = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  expect(signals.map((s) => s.id)).toEqual([ATG_RULING.id]);
-  const [atg] = signals;
-  expect(atg.source).toEqual({ name: "Delaware Court of Chancery", kind: "Court ruling" });
-  expect(atg.receivedAt).toBe("Today 6:40 am");
-  expect(atg.action).toEqual({ label: "View", href: `/workstreams/new?signal=${ATG_RULING.id}` });
+  expect(signals.map((s) => s.id)).toEqual([EU_AI_ACT.id]);
+  const [eu] = signals;
+  expect(eu.source).toEqual({ name: "European Union", kind: "Regulatory change" });
+  expect(eu.receivedAt).toBe("Today 6:40 am");
+  expect(eu.action).toEqual({ label: "View", href: `/workstreams/new?signal=${EU_AI_ACT.id}` });
 });
 
 test("a signal stops being new once it has a workstream", () => {
-  const atgWorkstream = { ...SEED_WORKSTREAMS[0], id: "atg", sourceSignalId: ATG_RULING.id };
-  expect(newSignals(ATTENTION_ITEMS, [...SEED_WORKSTREAMS, atgWorkstream], NOW)).toEqual([]);
+  const euWorkstream = { ...SEED_WORKSTREAMS[0], id: "eu", sourceSignalId: EU_AI_ACT.id };
+  expect(newSignals(ATTENTION_ITEMS, [...SEED_WORKSTREAMS, euWorkstream], NOW)).toEqual([]);
 });
 
 test("new signals stay out of the focus table", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  expect(rows.some((r) => r.id === ATG_RULING.id || r.id === EU_AI_ACT.id)).toBe(false);
+  expect(rows.some((r) => r.id === EU_AI_ACT.id)).toBe(false);
 });
 
 test("a signal's workstream puts its tasks that need you in the focus table", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
-  expect(review.title).toBe("Confirm who built the AI assistant");
-  expect(review.source).toEqual({ name: "EU AI marking readiness", kind: "Workstream" });
-  expect(review.owner).toBe("Chris Okafor");
+  const review = rows.find((r) => r.id === "atg-v-lane-workstream:atg-v-lane-counsel")!;
+  expect(review.title).toBe(ATG_RULING.plan.tasks[0].description);
+  expect(review.source).toEqual({ name: ATG_RULING.title, kind: "Workstream" });
+  expect(review.owner).toBe("Dana Whitfield");
   expect(review.status).toEqual({ label: "Needs your review", color: "warning" });
   expect(review.action).toEqual({
     kind: "review",
     label: "Review",
-    href: "/workstreams/eu-ai-act-marking?task=provider",
+    href: "/workstreams/atg-v-lane-workstream?task=atg-v-lane-counsel",
   });
 });
 
@@ -50,19 +50,19 @@ test("an overdue task in any workstream asks you to nudge its owner", () => {
 
 test("tasks that don't need you get no row", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  expect(rows.some((r) => r.id.endsWith(":marking") || r.id.endsWith(":detect"))).toBe(false);
+  expect(rows.some((r) => r.id.endsWith(":atg-v-lane-prepare") || r.id.endsWith(":atg-v-lane-adopt"))).toBe(false);
 });
 
 test("a signal's workstream with nothing waiting on you keeps one row to view it", () => {
-  const eu = SEED_WORKSTREAMS.find((w) => w.sourceSignalId === EU_AI_ACT.id)!;
+  const atg = SEED_WORKSTREAMS.find((w) => w.sourceSignalId === ATG_RULING.id)!;
   const calm: Workstream = {
-    ...eu,
-    plan: { ...eu.plan, tasks: eu.plan.tasks.map((t) => ({ ...t, awaitingReview: false, deadline: "2026-12-20" })) },
+    ...atg,
+    plan: { ...atg.plan, tasks: atg.plan.tasks.map((t) => ({ ...t, awaitingReview: false, deadline: "2026-12-20" })) },
   };
   const rows = focusRows(ATTENTION_ITEMS, [calm], NOW);
-  const view = rows.find((r) => r.id === EU_AI_ACT.id)!;
+  const view = rows.find((r) => r.id === ATG_RULING.id)!;
   expect(view.status).toEqual({ label: "On track", color: "information" });
-  expect(view.action).toEqual({ kind: "view", label: "View workstream", href: "/workstreams/eu-ai-act-marking" });
+  expect(view.action).toEqual({ kind: "view", label: "View workstream", href: "/workstreams/atg-v-lane-workstream" });
 });
 
 test("focus rows put overdue work first, then reviews", () => {
@@ -104,16 +104,16 @@ describe("signalPriority", () => {
 });
 
 test("a new signal's card shows its time sensitivity and a one-sentence summary", () => {
-  const [atg] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, new Date("2026-12-01T12:00:00Z"));
-  expect(atg.priority).toEqual({ label: "Act within 6 weeks", color: "warning", date: "2027-01-08" });
-  expect(atg.summary).toMatch(/Jan 8/);
-  expect(atg.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
+  const [eu] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, new Date("2026-12-01T12:00:00Z"));
+  expect(eu.priority).toEqual({ label: "Act within 2 weeks", color: "error", date: "2026-12-15" });
+  expect(eu.summary).toMatch(/Dec 15/);
+  expect(eu.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
 });
 
 test("a focus row carries when its task last changed", () => {
   const rows = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
-  const review = rows.find((r) => r.id === "eu-ai-act-marking:provider")!;
-  expect(review.updatedAt).toBe("2026-11-23T16:20:00.000Z");
+  const review = rows.find((r) => r.id === "atg-v-lane-workstream:atg-v-lane-counsel")!;
+  expect(review.updatedAt).toBe("2026-11-02T21:42:00Z");
   for (const row of rows) expect(row.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 });
 

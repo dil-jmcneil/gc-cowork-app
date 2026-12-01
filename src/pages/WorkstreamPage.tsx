@@ -56,6 +56,9 @@ import { useWorkstreamStore } from "@/workstreams/workstreamStore";
 import { hasPlan, RELEVANCE_LABEL, shownRelevance, type PlannedSignal, type Signal } from "@/signals/signal";
 import { SIGNALS } from "@/signals/signals";
 import { SPACE } from "@/lib/layout";
+import { useOnboardingStore } from "@/onboarding/onboardingStore";
+import { suggestedOwners } from "@/workstreams/suggestedOwners";
+import { COMPANY } from "@/company/company";
 
 /**
  * A started workstream (the View layout): the status summary across the top,
@@ -255,13 +258,16 @@ function DraftWorkstream({ signal }: { signal: PlannedSignal }) {
   const [baseDraft, setDraft] = useState<WorkstreamDraft>(() =>
     draftWorkstreamFromSignal(signal, { owners: "unassigned" }),
   );
+  // Collaborators by role, then the demo cast, fill the owner form and the inline entries.
+  const collaborators = useOnboardingStore((s) => s.collaborators);
+  const demoOwners = useMemo(() => suggestedOwners(signal, collaborators), [signal, collaborators]);
   // Demo: every task but the first starts with its owner filled in, so the presenter adds just one.
   const [entries, setEntries] = useState<Record<string, OwnerEntry>>(() =>
     Object.fromEntries(
       orderedTasks(baseDraft.plan.tasks)
         .slice(1)
         .map((t) => {
-          const owner = draftWorkstreamFromSignal(signal).plan.tasks.find((d) => d.id === t.id)?.delegate;
+          const owner = demoOwners[t.id];
           return [t.id, owner ? { name: owner.label, email: owner.id.replace(/^email:/, "") } : { name: "", email: "" }];
         }),
     ),
@@ -283,11 +289,6 @@ function DraftWorkstream({ signal }: { signal: PlannedSignal }) {
   );
   const chatId = draftChatId(signal.id);
   const missingOwners = unassignedCount(draft.plan.tasks);
-  // Demo: the owners the story is written for pre-fill the owner form.
-  const demoOwners = useMemo(
-    () => Object.fromEntries(draftWorkstreamFromSignal(signal).plan.tasks.map((t) => [t.id, t.delegate])),
-    [signal],
-  );
 
   useEffect(() => seedDraftChat(signal, signal.plan.tasks.length), [signal]);
 
@@ -416,7 +417,7 @@ function ownersFirstReply(missing: number): CannedReply {
 function ownersAddedReply(tasks: WorkstreamTask[]): CannedReply {
   const lines = orderedTasks(tasks).map(
     (task, i) =>
-      `${i + 1}. ${task.description}: ${isUnassigned(task.delegate) ? "no owner yet" : task.delegate.label}${isOutsideOwner(task.delegate) && !isUnassigned(task.delegate) ? " (outside Acme: you'll see my first email before it goes)" : ""}`,
+      `${i + 1}. ${task.description}: ${isUnassigned(task.delegate) ? "no owner yet" : task.delegate.label}${isOutsideOwner(task.delegate) && !isUnassigned(task.delegate) ? ` (outside ${COMPANY.name}: you'll see my first email before it goes)` : ""}`,
   );
   return {
     text: [`**Owners added.** Start the workstream when the plan looks right.`, lines.join("\n")].join("\n\n"),

@@ -3,6 +3,9 @@ import { isSignalsPrompt, streamSignals } from "@/chat/scenarios/signalsScenario
 import { DUE_SOON_PROMPT, RESEARCH_REGULATION_PROMPT, SHOW_SIGNALS_PROMPT } from "@/home/quickActionPrompts";
 import { signalType } from "@/signals/signal";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
+import { EU_AI_ACT } from "@/signals/euAiAct";
+import { formatShortDate } from "@/workstreams/taskStatus";
+import { COMPANY } from "@/company/company";
 import { ATG_RULING, SIGNALS, PAST_SIGNALS } from "@/signals/signals";
 
 test("matches quick action and free-text asks", () => {
@@ -29,8 +32,9 @@ test("does not match other quick actions", () => {
   }
 });
 
-test("the court ruling leads the signals, tagged as a Delaware court ruling", () => {
-  expect(SIGNALS[0]).toBe(ATG_RULING);
+test("the EU rule leads the signals, then the court ruling, tagged as a Delaware court ruling", () => {
+  expect(SIGNALS[0]).toBe(EU_AI_ACT);
+  expect(SIGNALS[1]).toBe(ATG_RULING);
   expect(signalType(ATG_RULING)).toBe("Court ruling");
   expect(ATG_RULING.tags).toContainEqual({ kind: "jurisdiction", label: "Delaware" });
   expect(ATG_RULING.tags.filter((t) => t.kind === "type")).toHaveLength(1);
@@ -72,14 +76,16 @@ test("streams reasoning, then resolving tools, then intro, then the list", async
   expect(last.type === "signal-list" && last.items).toBe(SIGNALS);
 });
 
-test("there are five past signals of mixed types, two with past workstreams, all older than the ruling", () => {
+test("there are five past signals of mixed types, two with past workstreams, all older than the EU rule, the newest signal", () => {
   expect(PAST_SIGNALS).toHaveLength(5);
   expect(new Set(PAST_SIGNALS.map(signalType)).size).toBeGreaterThanOrEqual(3);
   expect(PAST_SIGNALS.filter((i) => i.pastWorkstream)).toHaveLength(2);
   for (const signal of PAST_SIGNALS) {
-    expect(signal.issuedDate < ATG_RULING.issuedDate, signal.id).toBe(true);
+    expect(signal.issuedDate < EU_AI_ACT.issuedDate, signal.id).toBe(true);
     expect(signal.status, signal.id).not.toBe("New");
   }
+  expect(ATG_RULING.issuedDate < EU_AI_ACT.issuedDate).toBe(true);
+  for (const signal of SIGNALS.slice(1)) expect(signal.issuedDate < EU_AI_ACT.issuedDate, signal.id).toBe(true);
 });
 
 test("past signals stay out of the attention pane, which is for new items", () => {
@@ -104,4 +110,18 @@ test("a past signal either has a workstream or is closed with an outcome, never 
       expect(signal.outcome, signal.id).toBeTruthy();
     }
   }
+});
+
+test("the reply is about the EU rule and its deadline, and says the Delaware ruling is under way", async () => {
+  const chunks: ChatStreamChunk[] = [];
+  for await (const chunk of streamSignals(new AbortController().signal, 0)) chunks.push(chunk);
+  const tools = chunks.flatMap((c) => (c.type === "tool-start" ? [c.toolName] : c.type === "tool-update" ? [c.detail ?? ""] : []));
+  const text = chunks.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("");
+  const due = formatShortDate(EU_AI_ACT.deadlines[0].date);
+  expect(tools.join(" ")).toContain(COMPANY.ai.use);
+  expect(tools.join(" ")).toMatch(/EU/);
+  expect(tools.join(" ")).not.toMatch(/bylaws|proxy/i);
+  expect(text).toContain(due);
+  expect(text).toMatch(/EU/);
+  expect(text).toMatch(/Delaware.*(under way|being worked)/);
 });

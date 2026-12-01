@@ -1,3 +1,5 @@
+import { COMPANY } from "@/company/company";
+
 /**
  * Mock contents for the ATG story's files, so the file viewer has something
  * to show. Illustrative only: points for counsel, not legal advice. Format:
@@ -7,13 +9,13 @@
 export const MEMO_FILE = "Counsel memo and draft §8.pdf";
 
 export const MEMO_BODY = `Privileged and confidential · Attorney work product
-To: Peter, General Counsel, Acme Co., Inc.
+To: Peter, General Counsel, ${COMPANY.legalName}
 From: Dana Whitfield, Whitfield & Crane LLP
 Date: November 2, 2026
 
 ## Bottom line
 
-Yes, ATG v. Lane affects Acme's bylaws. The board can enforce only what Article II, Section 8 says, and four gaps in it could stop the board from rejecting a deficient notice in the 2027 window. We recommend amending Section 8 before the window opens on January 8.
+Yes, ATG v. Lane affects ${COMPANY.possessive} bylaws. The board can enforce only what Article II, Section 8 says, and four gaps in it could stop the board from rejecting a deficient notice in the 2027 window. We recommend amending Section 8 before the window opens on January 8.
 
 ## The four gaps
 
@@ -57,7 +59,7 @@ export const COMPARISON_BODY = `Prepared by Cowork for Dana Whitfield · October
 
 export const AGENDA_FILE = "Governance Committee agenda, Dec 15.pdf";
 
-export const AGENDA_BODY = `Acme Co., Inc. · Governance Committee
+export const AGENDA_BODY = `${COMPANY.legalName} · Governance Committee
 Regular meeting · December 15, 2026 · 10:00 a.m. ET
 
 ## Agenda
@@ -76,7 +78,7 @@ export const OUTLINE_BODY = `Draft · Pete Lin · October 30, 2026
 
 ## Purpose
 
-How Acme reviews a director nomination notice received during the 2027 window, so every deficiency is found and stated in the first letter.
+How ${COMPANY.name} reviews a director nomination notice received during the 2027 window, so every deficiency is found and stated in the first letter.
 
 ## Steps
 

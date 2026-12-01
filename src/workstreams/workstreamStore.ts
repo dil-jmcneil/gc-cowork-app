@@ -3,7 +3,8 @@ import { create } from "zustand";
 import { SIGNALS } from "@/signals/signals";
 
 import { afterAtgTaskConfirmed, isAtgWorkstream, progressAtgWorkstream } from "./atgStory";
-import { EU_AI_ACT_WORKSTREAM } from "./euAiActWorkstream";
+import { afterEuTaskConfirmed, isEuWorkstream, progressEuWorkstream } from "./euStory";
+import { ATG_WORKSTREAM } from "./atgWorkstream";
 import { PAST_WORKSTREAMS } from "./pastWorkstreams";
 import { ownerShortName, type TaskOwner } from "./people";
 import { formatShortDate } from "./taskStatus";
@@ -24,8 +25,8 @@ function makeId() {
   return `workstream-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Workstreams that already exist when the app loads: EU AI marking, plus the two from before the ATG story. */
-export const SEED_WORKSTREAMS: Workstream[] = [EU_AI_ACT_WORKSTREAM, ...PAST_WORKSTREAMS];
+/** Workstreams that already exist when the app loads: ATG v. Lane, plus the two from before it. */
+export const SEED_WORKSTREAMS: Workstream[] = [ATG_WORKSTREAM, ...PAST_WORKSTREAMS];
 
 type WorkstreamStoreState = {
   workstreams: Workstream[];
@@ -85,7 +86,11 @@ export const useWorkstreamStore = create<WorkstreamStoreState>((set, get) => {
           })),
         },
       };
-      const workstream = isAtgWorkstream(base) ? progressAtgWorkstream(base) : base;
+      const workstream = isAtgWorkstream(base)
+        ? progressAtgWorkstream(base)
+        : isEuWorkstream(base)
+          ? progressEuWorkstream(base, new Date())
+          : base;
       set((state) => ({ workstreams: [workstream, ...state.workstreams] }));
       return workstream;
     },
@@ -146,7 +151,7 @@ export const useWorkstreamStore = create<WorkstreamStoreState>((set, get) => {
       if (status === "Done") {
         set((state) => ({
           workstreams: state.workstreams.map((w) =>
-            w.id === workstreamId ? afterAtgTaskConfirmed(w, taskId, sentAt) : w,
+            w.id === workstreamId ? afterEuTaskConfirmed(afterAtgTaskConfirmed(w, taskId, sentAt), taskId, sentAt) : w,
           ),
         }));
       }
@@ -169,7 +174,7 @@ export const useWorkstreamStore = create<WorkstreamStoreState>((set, get) => {
       );
       set((state) => ({
         workstreams: state.workstreams.map((w) =>
-          w.id === workstreamId ? afterAtgTaskConfirmed(w, taskId, sentAt) : w,
+          w.id === workstreamId ? afterEuTaskConfirmed(afterAtgTaskConfirmed(w, taskId, sentAt), taskId, sentAt) : w,
         ),
       }));
     },

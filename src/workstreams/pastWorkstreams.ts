@@ -1,13 +1,11 @@
 import type { PastWorkstream, Signal } from "@/signals/signal";
-import { ATG_RULING, PAST_SIGNALS } from "@/signals/signals";
+import { SHARED_RULES } from "@/signals/sharedRules";
+import { PAST_SIGNALS } from "@/signals/signals";
 import { LOGGED_IN_USER } from "@/user";
 
 import { DIRECTORY } from "./people";
 import { assignmentEmail } from "./threadMessages";
 import type { Workstream, WorkstreamTask } from "./workstream";
-
-/** Plan-wide rules that fit any workstream, borrowed from the ATG plan. */
-const SHARED_RULE_IDS = ["follow-up", "more-time", "wrong-owner", "stuck"];
 
 function ownerNamed(name: string) {
   const owner = DIRECTORY.find((p) => p.label === name);
@@ -46,7 +44,7 @@ function fromPastSignal(signal: Signal, past: PastWorkstream): Workstream {
       proposedApproach:
         "Cowork tracks each task with its owner, follows up when one slips, and tells you when a milestone is ready to hand over.",
       status: "accepted",
-      rules: ATG_RULING.plan!.rules.filter((r) => SHARED_RULE_IDS.includes(r.id)),
+      rules: SHARED_RULES,
       tasks,
     },
   };

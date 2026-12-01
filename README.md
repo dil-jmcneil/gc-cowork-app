@@ -12,7 +12,7 @@ The first step covers:
 - Tasks: a quick-view overlay (status summary, badges, owner, key details) and a full task view with a History of messages, Cowork's actions, and files, plus a chat panel
 - A compliance calendar on the home page and as a full page, showing workstream tasks and external deadlines
 
-The primary signal is the Delaware Court of Chancery's ATG v. Lane ruling on advance notice bylaws. Starting its workstream is a demo shortcut: its tasks jump ahead to where they'd be after a few days of work, with replies from outside counsel and Acme's owners already in their history.
+The new signal is the EU AI Act marking rule. Starting its workstream is a demo shortcut: the role owner has already replied, and each step you confirm brings in the next owner. The Delaware ATG v. Lane ruling on advance notice bylaws is already under way as a seeded workstream. The demo runs as Coursera (public) or Vox Media (private); Demo settings switches the company and opens onboarding, a full-page chat at `/onboarding` that ends with the EU signal.
 
 All chat responses are mocked client-side. There's no backend.
 

@@ -1,4 +1,4 @@
-import { getPath, missingRequired, resolveContext, setPath, type A2uiSurface } from "./a2ui";
+import { getPath, missingRequired, resolveContext, setPath, toggleOption, type A2uiSurface } from "./a2ui";
 
 const surface: A2uiSurface = {
   surfaceId: "s",
@@ -44,5 +44,30 @@ test("an action's context resolves its path bindings", () => {
   expect(resolveContext({ people: { path: "/people" }, kind: "owners" }, data)).toEqual({
     people: [{ name: "Dana", email: "" }],
     kind: "owners",
+  });
+});
+
+describe("catalog additions", () => {
+  test("toggling a chip twice clears it", () => {
+    const once = toggleOption([], "SEC");
+    expect(once).toEqual(["SEC"]);
+    const data = setPath({ regs: [] as string[] }, "/regs", once);
+    expect(getPath(data, "/regs")).toEqual(["SEC"]);
+    expect(toggleOption(once, "SEC")).toEqual([]);
+    expect(toggleOption(["SEC"], "GDPR")).toEqual(["SEC", "GDPR"]);
+  });
+
+  test("a required Select with no value is missing", () => {
+    const withSelect: A2uiSurface = {
+      surfaceId: "s",
+      root: "root",
+      components: [
+        { id: "root", component: "Column", children: ["pick"] },
+        { id: "pick", component: "Select", label: "Handles", value: { path: "/h" }, options: ["A", "B"], required: true },
+      ],
+      dataModel: { h: "" },
+    };
+    expect(missingRequired(withSelect, withSelect.dataModel)).toEqual(["pick"]);
+    expect(missingRequired(withSelect, { h: "A" })).toEqual([]);
   });
 });

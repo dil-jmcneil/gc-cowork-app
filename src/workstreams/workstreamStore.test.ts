@@ -3,16 +3,29 @@ import { draftWorkstreamFromSignal } from "@/workstreams/workstreamDraft";
 import { SEED_WORKSTREAMS, useWorkstreamStore } from "@/workstreams/workstreamStore";
 import { EU_AI_ACT } from "@/signals/euAiAct";
 import { ATG_RULING, SIGNALS } from "@/signals/signals";
+import { companyEmail } from "@/company/company";
 
 beforeEach(() => useWorkstreamStore.setState({ workstreams: [...SEED_WORKSTREAMS] }));
 
 test("only the seeded workstreams exist until the GC starts one", () => {
   const { getWorkstreamForSignal } = useWorkstreamStore.getState();
   for (const signal of SIGNALS) {
-    if (signal.id === EU_AI_ACT.id) expect(getWorkstreamForSignal(signal.id)?.name).toBe("EU AI marking readiness");
+    if (signal.id === ATG_RULING.id) expect(getWorkstreamForSignal(signal.id)?.name).toBe(ATG_RULING.title);
     else if (signal.pastWorkstream) expect(getWorkstreamForSignal(signal.id)?.name).toBe(signal.pastWorkstream.name);
     else expect(getWorkstreamForSignal(signal.id)).toBeUndefined();
   }
+});
+
+test("ATG loads as a started workstream with a task waiting on Peter", () => {
+  const atg = SEED_WORKSTREAMS.find((w) => w.sourceSignalId === ATG_RULING.id)!;
+  expect(atg.id).toBe("atg-v-lane-workstream");
+  expect(atg.plan.status).toBe("accepted");
+  expect(atg.plan.tasks.some((t) => t.awaitingReview)).toBe(true);
+  expect(useWorkstreamStore.getState().getWorkstreamForSignal(ATG_RULING.id)).toBe(atg);
+});
+
+test("the EU AI Act has no workstream on load", () => {
+  expect(useWorkstreamStore.getState().getWorkstreamForSignal(EU_AI_ACT.id)).toBeUndefined();
 });
 
 test("createWorkstream stores the workstream and links it to its change", () => {
@@ -46,7 +59,7 @@ describe("task actions", () => {
 
   test("assignTask changes the owner and emails the new one", () => {
     const jordan = {
-      id: "jordan.lee@acme.com",
+      id: companyEmail("jordan.lee"),
       label: "Jordan Lee",
       detail: "Privacy counsel",
       kind: "directory" as const,

@@ -34,7 +34,7 @@ const inner = (handler?: () => void) => (e: MouseEvent) => {
 /**
  * One new signal, kept compact: a header row ("New Signal · Court Ruling ·
  * Delaware Court of Chancery", with the act-by badge at the right), then its title over one sentence
- * (what it is, why it matters to Acme, the key date). The whole card opens it,
+ * (what it is, why it matters to the company, the key date). The whole card opens it,
  * and so does View, the keyboard path; the menu snoozes it until next Monday
  * or dismisses it.
  */

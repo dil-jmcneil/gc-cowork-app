@@ -378,8 +378,13 @@ function MessageTextSegment({ text }: { text: string }) {
         // Body everywhere; emphasis changes weight, not size or font family.
         ...chatBodyTypography(theme),
         "& p, & ul, & ol, & li, & a, & .MuiTypography-root": chatBodyTypography(theme),
-        "& strong, & b, & h1, & h2, & h3, & h4, & h5, & h6": {
+        "& strong, & b": {
           ...chatBodyTypography(theme),
+          fontWeight: theme.tokens.semantic.fontWeight.emphasis.value,
+        },
+        // A heading opens a message (the onboarding welcome): 16px semibold, like a card's headline.
+        "& :is(h1, h2, h3, h4, h5, h6), & :is(h1, h2, h3, h4, h5, h6).MuiTypography-root": {
+          ...theme.typography.h5,
           fontWeight: theme.tokens.semantic.fontWeight.emphasis.value,
         },
       })}

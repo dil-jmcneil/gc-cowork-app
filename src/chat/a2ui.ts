@@ -37,6 +37,27 @@ export type A2uiComponent =
       /** Stays disabled until every required field on the surface is filled in. */
       requireFields?: boolean;
       action?: A2uiAction;
+    }
+  | {
+      id: string;
+      component: "ChoiceChips";
+      /** Bound to a `string[]` of the selected options. */
+      value: A2uiBinding;
+      options: string[];
+    }
+  | {
+      id: string;
+      component: "Select";
+      label: string;
+      value: A2uiBinding;
+      options: string[];
+      required?: boolean;
+    }
+  | {
+      id: string;
+      component: "StatusIndicator";
+      label: string;
+      color: "error" | "warning" | "success" | "subtle" | "information";
     };
 
 export type A2uiDataModel = Record<string, unknown>;
@@ -85,15 +106,20 @@ export function resolveContext(context: Record<string, A2uiValue> = {}, data: un
   return Object.fromEntries(Object.entries(context).map(([key, value]) => [key, resolveValue(value, data)]));
 }
 
+/** The list with `option` added, or removed if it was already there. */
+export function toggleOption(list: string[], option: string): string[] {
+  return list.includes(option) ? list.filter((o) => o !== option) : [...list, option];
+}
+
 /** Ids of required fields that are blank or don't match their pattern. */
 export function missingRequired(surface: A2uiSurface, data: unknown): string[] {
   return surface.components
-    .filter((c): c is Extract<A2uiComponent, { component: "TextField" }> => c.component === "TextField")
+    .filter((c): c is Extract<A2uiComponent, { component: "TextField" | "Select" }> => c.component === "TextField" || c.component === "Select")
     .filter((field) => {
       if (!field.required) return false;
       const value = String(getPath(data, field.value.path) ?? "").trim();
       if (!value) return true;
-      return field.validationRegexp ? !new RegExp(field.validationRegexp).test(value) : false;
+      return field.component === "TextField" && field.validationRegexp ? !new RegExp(field.validationRegexp).test(value) : false;
     })
     .map((field) => field.id);
 }
