@@ -22,9 +22,20 @@ export type AttentionItem = {
 
 export const ATTENTION_ITEMS: AttentionItem[] = [
   {
+    id: EU_AI_ACT.id,
+    source: signalType(EU_AI_ACT),
+    receivedAt: "Today 6:40 am",
+    badge: "New",
+    title: EU_AI_ACT.title,
+    summary: EU_AI_ACT.summary,
+    brief: `EU rules now require marking AI-generated content, which covers ${COMPANY.possessive} AI use from ${formatShortDate(EU_AI_ACT.deadlines[0].date)}.`,
+    relatedPolicy: `AI Act ${COMPANY.ai.article}: marking AI-generated content`,
+    whySurfaced: `Surfaced because ${COMPANY.ai.use.replace(/\.$/, "")}, and the EU rule covers that.`,
+  },
+  {
     id: ATG_RULING.id,
     source: signalType(ATG_RULING),
-    receivedAt: "Today 6:40 am",
+    receivedAt: "Oct 27",
     badge: "New",
     title: ATG_RULING.title,
     summary: ATG_RULING.summary,
@@ -33,16 +44,5 @@ export const ATTENTION_ITEMS: AttentionItem[] = [
     relatedPolicy: "Bylaws Article II, Section 8: advance notice of director nominations",
     whySurfaced:
       `Surfaced because ${COMPANY.name} is a Delaware company, your advance notice bylaw predates the ruling, and you own the bylaws.`,
-  },
-  {
-    id: EU_AI_ACT.id,
-    source: signalType(EU_AI_ACT),
-    receivedAt: "Nov 18",
-    badge: "New",
-    title: EU_AI_ACT.title,
-    summary: EU_AI_ACT.summary,
-    brief: `EU rules now require marking AI-generated content, which covers ${COMPANY.possessive} AI use from ${formatShortDate(EU_AI_ACT.deadlines[0].date)}.`,
-    relatedPolicy: `AI Act ${COMPANY.ai.article}: marking AI-generated content`,
-    whySurfaced: `Surfaced because ${COMPANY.ai.use.replace(/\.$/, "")}, and the EU rule covers that.`,
   },
 ];

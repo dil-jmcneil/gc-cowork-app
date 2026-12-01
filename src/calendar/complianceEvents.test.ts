@@ -194,14 +194,14 @@ describe("priority labels", () => {
 });
 
 test("an overdue task still waiting on another shows Blocked, with no nudge", () => {
-  const eu = SEED_WORKSTREAMS.find((w) => w.id === "eu-ai-act-marking")!;
-  const task = eu.plan.tasks.find((t) => t.id === "marking")!;
+  const atg = SEED_WORKSTREAMS.find((w) => w.id === "atg-v-lane-workstream")!;
+  const task = atg.plan.tasks.find((t) => t.id === "atg-v-lane-prepare")!;
   const now = new Date(`${task.deadline}T00:00:00Z`);
   now.setUTCDate(now.getUTCDate() + 1);
   expect(isTaskOverdue(task, now)).toBe(true);
-  expect(task.waitingOn).toBe("role");
-  const marking = deriveCalendarEvents([eu], now).find((e) => e.id === "marking")!;
-  expect(marking.priority).toEqual({ label: "Blocked", color: "error" });
-  expect(marking.attention).toBeUndefined();
-  expect(marking.description).toBe("EU AI marking readiness — waiting on your review of the task before it");
+  expect(task.waitingOn).toBe("atg-v-lane-counsel");
+  const prepare = deriveCalendarEvents([atg], now).find((e) => e.id === "atg-v-lane-prepare")!;
+  expect(prepare.priority).toEqual({ label: "Blocked", color: "error" });
+  expect(prepare.attention).toBeUndefined();
+  expect(prepare.description).toBe(`${atg.name} — waiting on your review of the task before it`);
 });

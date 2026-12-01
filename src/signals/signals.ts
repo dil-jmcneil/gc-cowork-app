@@ -1,6 +1,6 @@
 import { EU_AI_ACT } from "./euAiAct";
 import { SHARED_RULES } from "./sharedRules";
-import type { Signal } from "./signal";
+import type { PlannedSignal, Signal } from "./signal";
 import { COMPANY, companyEmail } from "@/company/company";
 
 /**
@@ -8,7 +8,7 @@ import { COMPANY, companyEmail } from "@/company/company";
  * The ruling is real; the company's bylaw findings are modeled on gaps the brief
  * found in public Delaware bylaws. Points for counsel, not legal advice.
  */
-export const ATG_RULING: Signal = {
+export const ATG_RULING: PlannedSignal = {
   id: "atg-v-lane",
   title: "Delaware ruling on advance notice bylaws",
   summary:
@@ -16,14 +16,14 @@ export const ATG_RULING: Signal = {
   source: "Delaware Court of Chancery",
   sourceUrl: "https://www.courts.delaware.gov/opinions/download.aspx?id=400580",
   citation: "ATG Capital Opportunities Fund LP v. Lane, C.A. No. 2026-0447-LWW",
-  history: "Affirmed by the Delaware Supreme Court on Nov 30, 2026",
+  history: "Affirmed by the Delaware Supreme Court on Oct 8, 2026",
   tags: [
     { kind: "type", label: "Court ruling" },
     { kind: "jurisdiction", label: "Delaware" },
     { kind: "topic", label: "Advance notice bylaws" },
   ],
-  issuedDate: "2026-11-30",
-  status: "New",
+  issuedDate: "2026-08-28",
+  status: "In progress",
   deadlines: [
     {
       label: "2027 nomination window opens",
@@ -416,4 +416,4 @@ export const PAST_SIGNALS: Signal[] = [
 ];
 
 /** Every signal, in the order Cowork surfaced them, newest first. */
-export const SIGNALS: Signal[] = [ATG_RULING, EU_AI_ACT, ...PAST_SIGNALS];
+export const SIGNALS: Signal[] = [EU_AI_ACT, ATG_RULING, ...PAST_SIGNALS];

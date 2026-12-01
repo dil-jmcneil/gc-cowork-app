@@ -34,7 +34,7 @@ export function euAiActSignal(company: Company, today: Date): PlannedSignal {
       { kind: "topic", label: "AI-generated content" },
     ],
     issuedDate: daysFrom(today, -1),
-    status: "In progress",
+    status: "New",
     deadlines: [
       {
         label: "AI marking deadline",
