@@ -1,5 +1,6 @@
 import InfoIcon from "@diligentcorp/atlas-react-bundle/icons/Info";
 import MoreIcon from "@diligentcorp/atlas-react-bundle/icons/More";
+import ScaleIcon from "@diligentcorp/atlas-react-bundle/icons/Scale";
 import SnoozeIcon from "@diligentcorp/atlas-react-bundle/icons/Snooze";
 import TrashIcon from "@diligentcorp/atlas-react-bundle/icons/Trash";
 import {
@@ -22,9 +23,9 @@ import type { NewSignal } from "@/home/attentionRows";
 import { SPACE } from "@/lib/layout";
 
 /**
- * One new signal, the size of a Your Focus row: its title over one sentence
- * (what it is, why it matters to Acme, the key date), and a badge for how
- * soon to act. The button opens it to start a workstream; the menu snoozes it
+ * One new signal, kept compact: a meta row ("New court ruling", who issued
+ * it, when it arrived, and a badge for how soon to act), then its title over
+ * one sentence (what it is, why it matters to Acme, the key date). The button opens it to start a workstream; the menu snoozes it
  * until next Monday or dismisses it.
  */
 export function NewSignalCard({
@@ -60,10 +61,33 @@ export function NewSignalCard({
 
   return (
     <Card sx={{ p: 0 }}>
-      {/* Sized to match a Your Focus row: its cell padding, a 14px title over a one-sentence summary. */}
+      {/* The Your Focus table's cell padding and a 14px title keep it compact. */}
       <CardContent sx={{ px: SPACE.group, py: SPACE.item, "&:last-child": { pb: SPACE.item } }}>
         <Stack direction="row" alignItems="center" gap={SPACE.block}>
           <Stack gap={SPACE.pair} sx={{ flex: 1, minWidth: 0 }}>
+            <Stack direction="row" alignItems="center" gap={SPACE.group} flexWrap="wrap">
+              <Stack direction="row" alignItems="center" gap={SPACE.item} flexWrap="wrap" sx={{ color: muted }}>
+                <Stack direction="row" alignItems="center" gap={SPACE.pair}>
+                  <ScaleIcon aria-hidden style={{ width: 16, height: 16 }} />
+                  <Typography variant="body1" sx={{ color: "inherit", fontWeight: tokens.semantic.fontWeight.bold.value }}>
+                    New {signal.source.kind.toLowerCase()}
+                  </Typography>
+                </Stack>
+                <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
+                  ·
+                </Typography>
+                <Typography variant="body1" sx={{ color: "inherit" }}>
+                  {signal.source.name}
+                </Typography>
+                <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
+                  ·
+                </Typography>
+                <Typography variant="body1" sx={{ color: "inherit" }}>
+                  {signal.receivedAt}
+                </Typography>
+              </Stack>
+              <StatusIndicator color={signal.priority.color} label={signal.priority.label} />
+            </Stack>
             <Stack direction="row" alignItems="center" gap={SPACE.pair}>
               <Typography
                 id={titleId}
@@ -86,7 +110,6 @@ export function NewSignalCard({
               {signal.summary}
             </Typography>
           </Stack>
-          <StatusIndicator color={signal.priority.color} label={signal.priority.label} />
           <Button
             variant="outlined"
             size="small"
