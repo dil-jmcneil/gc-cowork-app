@@ -58,11 +58,11 @@ export const COMPANIES: Record<CompanyId, Company> = {
 export const COMPANY_STORAGE_KEY = "gc-cowork-company";
 
 /** The saved company, or Coursera when nothing valid is stored. */
-export function readCompanyId(
-  storage: Pick<Storage, "getItem"> | undefined = typeof window === "undefined" ? undefined : window.localStorage,
-): CompanyId {
+export function readCompanyId(storage?: Pick<Storage, "getItem">): CompanyId {
   try {
-    const saved = storage?.getItem(COMPANY_STORAGE_KEY);
+    // Reading window.localStorage can itself throw when storage is blocked.
+    const store = storage ?? (typeof window === "undefined" ? undefined : window.localStorage);
+    const saved = store?.getItem(COMPANY_STORAGE_KEY);
     if (saved && Object.prototype.hasOwnProperty.call(COMPANIES, saved)) return saved as CompanyId;
   } catch {
     /* privacy mode or blocked storage */

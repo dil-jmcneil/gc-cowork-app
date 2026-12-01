@@ -32,6 +32,13 @@ test("falls back to Coursera when storage throws", () =>
       },
     }),
   ).toBe("coursera"));
+test("falls back to Coursera when reading window.localStorage throws", () => {
+  const spy = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("denied", "SecurityError");
+  });
+  expect(readCompanyId()).toBe("coursera");
+  spy.mockRestore();
+});
 test("Coursera is public and Vox is private", () => {
   expect(COMPANIES.coursera).toMatchObject({ isPublic: true, ticker: "NYSE: COUR", domain: "coursera.org" });
   expect(COMPANIES.vox).toMatchObject({ isPublic: false, domain: "voxmedia.com" });
