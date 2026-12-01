@@ -10,7 +10,7 @@ import AddCircleIcon from "@diligentcorp/atlas-react-bundle/icons/AddCircle";
 import CalendarIcon from "@diligentcorp/atlas-react-bundle/icons/Calendar";
 import HomeIcon from "@diligentcorp/atlas-react-bundle/icons/Home";
 import ProjectsIcon from "@diligentcorp/atlas-react-bundle/icons/Projects";
-import ScaleIcon from "@diligentcorp/atlas-react-bundle/icons/Scale";
+import ProductUpdatesIcon from "@diligentcorp/atlas-react-bundle/icons/ProductUpdates";
 import SearchIcon from "@diligentcorp/atlas-react-bundle/icons/Search";
 
 import { expandPrototypeSideNav } from "./configureAtlasPrototypeNav.js";
@@ -114,7 +114,7 @@ export default function CommandCenterNavigation() {
         <RoutedAINavLink
           to="/signals"
           label="Signals"
-          icon={<ScaleIcon slot="icon" />}
+          icon={<ProductUpdatesIcon slot="icon" />}
           trailing={hasNewSignals ? <NewSignalDot slot="trailing" /> : null}
         />
         {q4Mvp ? null : <WorkstreamsNavSection />}
@@ -156,7 +156,7 @@ export default function CommandCenterNavigation() {
         />
         <CommandCenterCompactNavButton
           label={hasNewSignals ? "Signals, new signal" : "Signals"}
-          icon={<ScaleIcon aria-hidden fontSize="small" />}
+          icon={<ProductUpdatesIcon aria-hidden fontSize="small" />}
           onClick={() => navigate("/signals")}
           dot={hasNewSignals}
         />

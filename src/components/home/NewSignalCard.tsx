@@ -1,6 +1,5 @@
 import InfoIcon from "@diligentcorp/atlas-react-bundle/icons/Info";
 import MoreIcon from "@diligentcorp/atlas-react-bundle/icons/More";
-import ScaleIcon from "@diligentcorp/atlas-react-bundle/icons/Scale";
 import SnoozeIcon from "@diligentcorp/atlas-react-bundle/icons/Snooze";
 import TrashIcon from "@diligentcorp/atlas-react-bundle/icons/Trash";
 import {
@@ -19,6 +18,7 @@ import {
 } from "@mui/material";
 import { useState, type MouseEvent } from "react";
 
+import { SignalTypeIcon } from "@/components/signals/SignalTypeIcon";
 import type { NewSignal } from "@/home/attentionRows";
 import { SPACE } from "@/lib/layout";
 
@@ -82,7 +82,7 @@ export function NewSignalCard({
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={SPACE.group}>
             <Stack direction="row" alignItems="center" gap={SPACE.item} flexWrap="wrap" sx={{ color: muted }}>
               <Stack direction="row" alignItems="center" gap={SPACE.pair}>
-                <ScaleIcon aria-hidden style={{ width: 16, height: 16 }} />
+                <SignalTypeIcon type={signal.source.kind} />
                 <Typography variant="body1" sx={{ color: "inherit", fontWeight: tokens.semantic.fontWeight.bold.value }}>
                   New {signal.source.kind.toLowerCase()}
                 </Typography>
