@@ -4,12 +4,12 @@ import { SEED_WORKSTREAMS } from "@/workstreams/workstreamStore";
 import type { Workstream } from "@/workstreams/workstream";
 
 import { ATTENTION_ITEMS } from "./attentionItems";
-import { focusRows, newSignals } from "./attentionRows";
+import { focusRows, newSignals, signalPriority } from "./attentionRows";
 
 const NOW = new Date("2026-11-24T12:00:00Z");
 
 test("a signal with no workstream is a new signal, named for what it is", () => {
-  const signals = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS);
+  const signals = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW);
   expect(signals.map((s) => s.id)).toEqual([ATG_RULING.id]);
   const [atg] = signals;
   expect(atg.source).toEqual({ name: "Delaware Court of Chancery", kind: "Court ruling" });
@@ -19,7 +19,7 @@ test("a signal with no workstream is a new signal, named for what it is", () => 
 
 test("a signal stops being new once it has a workstream", () => {
   const atgWorkstream = { ...SEED_WORKSTREAMS[0], id: "atg", sourceSignalId: ATG_RULING.id };
-  expect(newSignals(ATTENTION_ITEMS, [...SEED_WORKSTREAMS, atgWorkstream])).toEqual([]);
+  expect(newSignals(ATTENTION_ITEMS, [...SEED_WORKSTREAMS, atgWorkstream], NOW)).toEqual([]);
 });
 
 test("new signals stay out of the focus table", () => {
@@ -68,4 +68,37 @@ test("a signal's workstream with nothing waiting on you keeps one row to view it
 test("focus rows put overdue work first, then reviews", () => {
   const labels = focusRows(ATTENTION_ITEMS, SEED_WORKSTREAMS, NOW).map((r) => r.status.label);
   expect(labels.indexOf("Overdue")).toBeLessThan(labels.indexOf("Needs your review"));
+});
+
+describe("signalPriority", () => {
+  const today = new Date("2026-12-01T12:00:00Z");
+  const inDays = (n: number) => new Date(today.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+
+  test.each([
+    [14, { label: "Act now", color: "error" }],
+    [15, { label: "Plan", color: "warning" }],
+    [45, { label: "Plan", color: "warning" }],
+    [46, { label: "Watch", color: "success" }],
+  ])("a deadline %i days out", (days, expected) => {
+    expect(signalPriority([inDays(days)], today)).toMatchObject({ ...expected, date: inDays(days) });
+  });
+
+  test("the nearest date that hasn't passed sets it", () => {
+    expect(signalPriority([inDays(-3), inDays(60), inDays(20)], today)).toMatchObject({ label: "Plan", date: inDays(20) });
+  });
+
+  test("when every date has passed, the latest one is Act now", () => {
+    expect(signalPriority([inDays(-10), inDays(-2)], today)).toMatchObject({ label: "Act now", date: inDays(-2) });
+  });
+
+  test("no dates is Review", () => {
+    expect(signalPriority([], today)).toEqual({ label: "Review", color: "subtle" });
+  });
+});
+
+test("a new signal's card shows its time sensitivity and a one-sentence summary", () => {
+  const [atg] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, new Date("2026-12-01T12:00:00Z"));
+  expect(atg.priority).toMatchObject({ label: "Plan", color: "warning", date: "2027-01-08" });
+  expect(atg.summary).toMatch(/Jan 8/);
+  expect(atg.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
 });

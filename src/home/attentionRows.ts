@@ -77,11 +77,39 @@ function taskRows(workstream: Workstream, now: Date): AttentionRow[] {
   ];
 }
 
+/** How soon the GC needs to act on a new signal, from the days to its next date. */
+export type SignalPriority =
+  | { label: "Act now"; color: "error"; date: string }
+  | { label: "Plan"; color: "warning"; date: string }
+  | { label: "Watch"; color: "success"; date: string }
+  | { label: "Review"; color: "subtle" };
+
+const DAY_MS = 86_400_000;
+const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+
+/**
+ * Act now within 14 days, Plan within 45, Watch beyond that, Review with no
+ * date. The nearest date that hasn't passed counts; if all have passed, the
+ * latest one does, as Act now.
+ */
+export function signalPriority(dates: string[], now: Date): SignalPriority {
+  if (!dates.length) return { label: "Review", color: "subtle" };
+  const today = utcDay(now);
+  const sorted = [...dates].sort();
+  const date = sorted.find((d) => Date.parse(d) >= today) ?? sorted[sorted.length - 1];
+  const days = Math.round((Date.parse(date) - today) / DAY_MS);
+  if (days <= 14) return { label: "Act now", color: "error", date };
+  if (days <= 45) return { label: "Plan", color: "warning", date };
+  return { label: "Watch", color: "success", date };
+}
+
 /** A new signal: one with no workstream yet, shown as a card above Your Focus. */
 export type NewSignal = {
   id: string;
   title: string;
+  /** One sentence: what it is, why it matters to Acme, and the key date. */
   summary: string;
+  priority: SignalPriority;
   /** Who issued it, and its type. */
   source: { name: string; kind: SignalType };
   /** When Cowork surfaced it, as shown. */
@@ -93,7 +121,7 @@ export type NewSignal = {
 };
 
 /** Signals that don't have a workstream yet. Few arrive, so each gets its own card. */
-export function newSignals(signalItems: AttentionItem[], workstreams: Workstream[]): NewSignal[] {
+export function newSignals(signalItems: AttentionItem[], workstreams: Workstream[], now: Date): NewSignal[] {
   return signalItems
     .filter((item) => !workstreams.some((w) => w.sourceSignalId === item.id))
     .map((item) => {
@@ -102,7 +130,8 @@ export function newSignals(signalItems: AttentionItem[], workstreams: Workstream
       return {
         id: item.id,
         title: item.title,
-        summary: signal?.plan?.brief.headline ?? item.summary,
+        summary: item.brief,
+        priority: signalPriority(signal?.deadlines.map((d) => d.date) ?? [], now),
         source: { name: signal?.source ?? item.source, kind },
         receivedAt: item.receivedAt,
         whySurfaced: item.whySurfaced,

@@ -1,6 +1,5 @@
 import InfoIcon from "@diligentcorp/atlas-react-bundle/icons/Info";
 import MoreIcon from "@diligentcorp/atlas-react-bundle/icons/More";
-import ScaleIcon from "@diligentcorp/atlas-react-bundle/icons/Scale";
 import SnoozeIcon from "@diligentcorp/atlas-react-bundle/icons/Snooze";
 import TrashIcon from "@diligentcorp/atlas-react-bundle/icons/Trash";
 import {
@@ -23,9 +22,10 @@ import type { NewSignal } from "@/home/attentionRows";
 import { SPACE } from "@/lib/layout";
 
 /**
- * One new signal: its type, who issued it and when, then the title and what
- * it means for Acme. The button opens it to start a workstream; the menu
- * snoozes it until next Monday or dismisses it.
+ * One new signal, the size of a Your Focus row: its title over one sentence
+ * (what it is, why it matters to Acme, the key date), and a badge for how
+ * soon to act. The button opens it to start a workstream; the menu snoozes it
+ * until next Monday or dismisses it.
  */
 export function NewSignalCard({
   signal,
@@ -60,88 +60,50 @@ export function NewSignalCard({
 
   return (
     <Card sx={{ p: 0 }}>
-      <CardContent
-        sx={{
-          px: SPACE.section,
-          py: SPACE.block,
-          "&:last-child": { pb: SPACE.block },
-        }}
-      >
-        <Stack gap={SPACE.item}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={SPACE.item}>
-            <Stack direction="row" alignItems="center" gap={SPACE.group} flexWrap="wrap">
-              <Stack direction="row" alignItems="center" gap={SPACE.item} sx={{ color: muted }} flexWrap="wrap">
-                <Stack direction="row" alignItems="center" gap={SPACE.pair}>
-                  <ScaleIcon aria-hidden style={{ width: 20, height: 20 }} />
-                  <Typography
-                    variant="body1"
-                    sx={{
-                      color: "inherit",
-                      fontWeight: tokens.semantic.fontWeight.bold.value,
-                    }}
-                  >
-                    {signal.source.kind}
-                  </Typography>
-                </Stack>
-                <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
-                  ·
-                </Typography>
-                <Typography variant="body1" sx={{ color: "inherit" }}>
-                  {signal.source.name}
-                </Typography>
-                <Typography variant="body1" aria-hidden sx={{ color: "inherit" }}>
-                  ·
-                </Typography>
-                <Typography variant="body1" sx={{ color: "inherit" }}>
-                  {signal.receivedAt}
-                </Typography>
-              </Stack>
-              <StatusIndicator color="information" label="New" />
-            </Stack>
-            <IconButton
-              size="small"
-              aria-label={`More actions for ${signal.title}`}
-              aria-haspopup="menu"
-              onClick={(e) => setMenuAnchor(e.currentTarget)}
-            >
-              <MoreIcon />
-            </IconButton>
-          </Stack>
-
-          <Stack direction="row" alignItems="center" gap={SPACE.section}>
-            <Stack gap={SPACE.pair} sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" alignItems="center" gap={SPACE.pair}>
-                <Typography
-                  id={titleId}
-                  variant="h5"
-                  component="h3"
-                  sx={{
-                    fontWeight: tokens.semantic.fontWeight.emphasis.value,
-                    color: tokens.semantic.color.type.default.value,
-                  }}
-                >
-                  {signal.title}
-                </Typography>
-                <Tooltip title={signal.whySurfaced} placement="top" arrow>
-                  <IconButton size="small" aria-label="Why this was surfaced" sx={{ color: muted }}>
-                    <InfoIcon />
-                  </IconButton>
-                </Tooltip>
-              </Stack>
-              <Typography variant="body1" sx={{ color: muted }}>
-                {signal.summary}
+      {/* Sized to match a Your Focus row: its cell padding, a 14px title over a one-sentence summary. */}
+      <CardContent sx={{ px: SPACE.group, py: SPACE.item, "&:last-child": { pb: SPACE.item } }}>
+        <Stack direction="row" alignItems="center" gap={SPACE.block}>
+          <Stack gap={SPACE.pair} sx={{ flex: 1, minWidth: 0 }}>
+            <Stack direction="row" alignItems="center" gap={SPACE.pair}>
+              <Typography
+                id={titleId}
+                variant="body1"
+                component="h3"
+                sx={{
+                  fontWeight: tokens.semantic.fontWeight.emphasis.value,
+                  color: tokens.semantic.color.type.default.value,
+                }}
+              >
+                {signal.title}
               </Typography>
+              <Tooltip title={signal.whySurfaced} placement="top" arrow>
+                <IconButton size="small" aria-label="Why this was surfaced" sx={{ color: muted, p: 0, width: 20, height: 20, "& svg": { width: 16, height: 16 } }}>
+                  <InfoIcon />
+                </IconButton>
+              </Tooltip>
             </Stack>
-            <Button
-              variant="outlined"
-              size="small"
-              onClick={onOpen}
-              aria-describedby={titleId}
-              sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
-            >
-              {signal.action.label}
-            </Button>
+            <Typography variant="body1" sx={{ color: muted }}>
+              {signal.summary}
+            </Typography>
           </Stack>
+          <StatusIndicator color={signal.priority.color} label={signal.priority.label} />
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={onOpen}
+            aria-describedby={titleId}
+            sx={{ flexShrink: 0, whiteSpace: "nowrap" }}
+          >
+            {signal.action.label}
+          </Button>
+          <IconButton
+            size="small"
+            aria-label={`More actions for ${signal.title}`}
+            aria-haspopup="menu"
+            onClick={(e) => setMenuAnchor(e.currentTarget)}
+          >
+            <MoreIcon />
+          </IconButton>
         </Stack>
       </CardContent>
 

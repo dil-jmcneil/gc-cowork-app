@@ -63,7 +63,7 @@ export function AttentionPane({ heading = "Your Focus" }: { heading?: string }) 
 
   const now = new Date();
   const view = attentionView(focusRows(ATTENTION_ITEMS, workstreams, now), store, now);
-  const signals = attentionView(newSignals(ATTENTION_ITEMS, workstreams), store, now).active;
+  const signals = attentionView(newSignals(ATTENTION_ITEMS, workstreams, now), store, now).active;
   const openSignal = SIGNALS.find((s) => s.id === openSignalId) ?? null;
   const muted = tokens.semantic.color.type.muted.value;
 
