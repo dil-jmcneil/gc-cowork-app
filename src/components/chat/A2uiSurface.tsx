@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography, useTheme } from "@mui/material";
 import { useState, type ReactNode } from "react";
 
 import {
@@ -7,6 +7,7 @@ import {
   resolveContext,
   resolveValue,
   setPath,
+  toggleOption,
   type A2uiComponent,
   type A2uiDataModel,
   type A2uiSurface as Surface,
@@ -17,12 +18,13 @@ import { useChatActions } from "./chatActions";
 
 /**
  * Renders an A2UI surface from the Atlas catalog subset in `@/chat/a2ui`
- * (Column, Row, Card, Text, TextField, Button) with Atlas components. Fields
+ * (Column, Row, Card, Text, TextField, Button, ChoiceChips, Select, StatusIndicator) with Atlas components. Fields
  * write to the surface's data model; a Button fires its action with the
  * resolved context. Once submitted, the surface shows read-only.
  */
 export function A2uiSurface({ surface, messageId }: { surface: Surface; messageId: string }) {
-  const { tokens } = useTheme();
+  const { tokens, presets } = useTheme();
+  const StatusIndicator = presets.StatusIndicatorPresets.components.StatusIndicator;
   const actions = useChatActions();
   const [data, setData] = useState<A2uiDataModel>(surface.dataModel);
   const [touched, setTouched] = useState<Set<string>>(() => new Set());
@@ -91,6 +93,56 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           />
         );
       }
+      case "ChoiceChips": {
+        const raw = getPath(data, component.value.path);
+        const selected = Array.isArray(raw) ? (raw as string[]) : [];
+        return (
+          <Stack key={key} direction="row" flexWrap="wrap" gap={SPACE.item}>
+            {component.options.map((option) => {
+              const on = selected.includes(option);
+              return (
+                <Chip
+                  key={option}
+                  label={option}
+                  clickable={!readOnly}
+                  aria-pressed={on}
+                  variant={on ? "filled" : "outlined"}
+                  color={on ? "primary" : "default"}
+                  onClick={() => {
+                    if (!readOnly) setData((d) => setPath(d, component.value.path, toggleOption(selected, option)));
+                  }}
+                />
+              );
+            })}
+          </Stack>
+        );
+      }
+      case "Select":
+        return (
+          <TextField
+            key={key}
+            select
+            size="small"
+            fullWidth
+            label={component.label}
+            required={component.required}
+            value={String(getPath(data, component.value.path) ?? "")}
+            disabled={readOnly}
+            onChange={(e) => setData((d) => setPath(d, component.value.path, e.target.value))}
+          >
+            {component.options.map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+        );
+      case "StatusIndicator":
+        return (
+          <Stack key={key} direction="row" sx={{ alignSelf: "flex-start" }}>
+            <StatusIndicator color={component.color} label={component.label} />
+          </Stack>
+        );
       case "Button":
         if (readOnly) return null;
         return (
