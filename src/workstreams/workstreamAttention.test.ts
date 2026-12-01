@@ -2,6 +2,7 @@ import { ATG_RULING } from "@/signals/signals";
 
 import { PAST_WORKSTREAMS } from "./pastWorkstreams";
 import { summarySentences } from "./summary";
+import { isTaskOverdue } from "./taskStatus";
 import { workstreamAttention, workstreamStatus } from "./workstreamAttention";
 import { draftWorkstreamFromSignal } from "./workstreamDraft";
 import { SEED_WORKSTREAMS, useWorkstreamStore } from "./workstreamStore";
@@ -136,7 +137,12 @@ test("the action list says what each blocked or delayed task needs, yours first"
 
 test("an overdue task still waiting on another isn't one to nudge", () => {
   const eu = SEED_WORKSTREAMS.find((w) => w.id === "eu-ai-act-marking")!;
-  const { waitingOnOthers } = workstreamAttention(eu, new Date("2026-12-03T12:00:00Z"));
+  const marking = eu.plan.tasks.find((t) => t.id === "marking")!;
+  const now = new Date(`${marking.deadline}T00:00:00Z`);
+  now.setUTCDate(now.getUTCDate() + 1);
+  expect(isTaskOverdue(marking, now)).toBe(true);
+  expect(marking.waitingOn).toBe("role");
+  const { waitingOnOthers } = workstreamAttention(eu, now);
   expect(waitingOnOthers.map((i) => i.task.id)).not.toContain("marking");
   expect(waitingOnOthers.map((i) => i.task.id)).not.toContain("detect");
 });
