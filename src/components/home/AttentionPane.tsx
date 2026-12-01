@@ -32,8 +32,9 @@ import { NewSignalCard } from "@/components/home/NewSignalCard";
 import { SignalDialog } from "@/components/home/SignalDialog";
 import { useMvpScopeStore } from "@/demo/mvpScopeStore";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
-import { focusRows, newSignals, type AttentionRow, type NewSignal } from "@/home/attentionRows";
+import { focusRows, type AttentionRow, type NewSignal } from "@/home/attentionRows";
 import { attentionView, nextMonday, useAttentionStore } from "@/home/attentionStore";
+import { useNewSignals } from "@/home/useNewSignals";
 import { SPACE } from "@/lib/layout";
 import { SIGNALS } from "@/signals/signals";
 import { useWorkstreamStore } from "@/workstreams/workstreamStore";
@@ -63,7 +64,7 @@ export function AttentionPane({ heading = "Your Focus" }: { heading?: string }) 
 
   const now = new Date();
   const view = attentionView(focusRows(ATTENTION_ITEMS, workstreams, now), store, now);
-  const signals = attentionView(newSignals(ATTENTION_ITEMS, workstreams, now), store, now).active;
+  const signals = useNewSignals();
   const openSignal = SIGNALS.find((s) => s.id === openSignalId) ?? null;
   const muted = tokens.semantic.color.type.muted.value;
 
@@ -99,15 +100,7 @@ export function AttentionPane({ heading = "Your Focus" }: { heading?: string }) 
   return (
     <Stack gap={SPACE.section}>
       {signals.length ? (
-        <Stack gap={SPACE.block} component="section" aria-labelledby="new-signal-heading">
-          <Typography
-            id="new-signal-heading"
-            variant="h6"
-            component="h2"
-            sx={{ color: tokens.semantic.color.type.default.value, fontWeight: tokens.semantic.fontWeight.emphasis.value }}
-          >
-            {signals.length === 1 ? "New Signal" : "New Signals"}
-          </Typography>
+        <Stack component="section" aria-label={signals.length === 1 ? "New signal" : "New signals"}>
           <Stack gap={SPACE.group}>
             {signals.map(({ item }) => (
               <NewSignalCard

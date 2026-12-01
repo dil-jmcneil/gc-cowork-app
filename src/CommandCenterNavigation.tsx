@@ -10,11 +10,13 @@ import AddCircleIcon from "@diligentcorp/atlas-react-bundle/icons/AddCircle";
 import CalendarIcon from "@diligentcorp/atlas-react-bundle/icons/Calendar";
 import HomeIcon from "@diligentcorp/atlas-react-bundle/icons/Home";
 import ProjectsIcon from "@diligentcorp/atlas-react-bundle/icons/Projects";
+import ScaleIcon from "@diligentcorp/atlas-react-bundle/icons/Scale";
 import SearchIcon from "@diligentcorp/atlas-react-bundle/icons/Search";
 
 import { expandPrototypeSideNav } from "./configureAtlasPrototypeNav.js";
 import { DEFAULT_CHAT_PREVIEW, useChatStore, type ChatRecord } from "./chat/chatStore.js";
 import { useMvpScopeStore } from "./demo/mvpScopeStore.js";
+import { useNewSignals } from "./home/useNewSignals.js";
 import { useWorkstreamStore } from "./workstreams/workstreamStore.js";
 import {
   commandCenterNavRowInnerSx,
@@ -79,6 +81,7 @@ export default function CommandCenterNavigation() {
   const chats = useChatStore((s) => s.chats);
   // Q4 MVP: no Workstreams nav item; you reach a workstream from its attention card or calendar tasks.
   const q4Mvp = useMvpScopeStore((s) => s.q4Mvp);
+  const hasNewSignals = useNewSignals().length > 0;
 
   const chatHistoryItems = buildChatHistoryItems(chats);
   const chatHistoryVisibleItems = chatHistoryItems.slice(0, VISIBLE_HISTORY_COUNT);
@@ -108,6 +111,12 @@ export default function CommandCenterNavigation() {
         }}
       >
         <RoutedAINavLink to="/" label="Home" end icon={<HomeIcon slot="icon" />} />
+        <RoutedAINavLink
+          to="/signals"
+          label="Signals"
+          icon={<ScaleIcon slot="icon" />}
+          trailing={hasNewSignals ? <NewSignalDot slot="trailing" /> : null}
+        />
         {q4Mvp ? null : <WorkstreamsNavSection />}
         <RoutedAINavLink
           to="/compliance-calendar"
@@ -144,6 +153,12 @@ export default function CommandCenterNavigation() {
           label="Home"
           icon={<HomeIcon aria-hidden fontSize="small" />}
           onClick={() => navigate("/")}
+        />
+        <CommandCenterCompactNavButton
+          label={hasNewSignals ? "Signals, new signal" : "Signals"}
+          icon={<ScaleIcon aria-hidden fontSize="small" />}
+          onClick={() => navigate("/signals")}
+          dot={hasNewSignals}
         />
         {q4Mvp ? null : (
           <CommandCenterCompactNavButton
@@ -325,14 +340,39 @@ function NavSearchField({
   );
 }
 
+/** A small dot that says a new signal is waiting. */
+function NewSignalDot({ slot, overlay = false }: { slot?: string; overlay?: boolean }) {
+  const { tokens } = useTheme();
+  return (
+    <Box
+      component="span"
+      slot={slot}
+      role="img"
+      aria-label="New signal"
+      sx={{
+        display: "inline-block",
+        width: 8,
+        height: 8,
+        borderRadius: "50%",
+        flexShrink: 0,
+        bgcolor: tokens.semantic.color.status.error.text.value,
+        ...(overlay ? { position: "absolute", top: 4, right: 4 } : {}),
+      }}
+    />
+  );
+}
+
 function CommandCenterCompactNavButton({
   label,
   icon,
   onClick,
+  dot = false,
 }: {
   label: string;
   icon: ReactNode;
   onClick: () => void;
+  /** Shows the new-signal dot on the icon. */
+  dot?: boolean;
 }) {
   const { tokens } = useTheme();
   return (
@@ -343,6 +383,7 @@ function CommandCenterCompactNavButton({
       aria-label={label}
       title={label}
       sx={{
+        position: "relative",
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
@@ -361,6 +402,7 @@ function CommandCenterCompactNavButton({
       }}
     >
       {icon}
+      {dot ? <NewSignalDot overlay /> : null}
     </Box>
   );
 }

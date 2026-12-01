@@ -75,30 +75,37 @@ describe("signalPriority", () => {
   const inDays = (n: number) => new Date(today.getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
   test.each([
-    [14, { label: "Act now", color: "error" }],
-    [15, { label: "Plan", color: "warning" }],
-    [45, { label: "Plan", color: "warning" }],
-    [46, { label: "Watch", color: "success" }],
-  ])("a deadline %i days out", (days, expected) => {
-    expect(signalPriority([inDays(days)], today)).toMatchObject({ ...expected, date: inDays(days) });
+    [0, "Act this week", "error"],
+    [7, "Act this week", "error"],
+    [8, "Act within 2 weeks", "error"],
+    [14, "Act within 2 weeks", "error"],
+    [15, "Act within 6 weeks", "warning"],
+    [45, "Act within 6 weeks", "warning"],
+    [46, "Act within 2 months", "success"],
+    [100, "Act within 4 months", "success"],
+  ])("a deadline %i days out reads %s", (days, label, color) => {
+    expect(signalPriority([inDays(days)], today)).toEqual({ label, color, date: inDays(days) });
   });
 
   test("the nearest date that hasn't passed sets it", () => {
-    expect(signalPriority([inDays(-3), inDays(60), inDays(20)], today)).toMatchObject({ label: "Plan", date: inDays(20) });
+    expect(signalPriority([inDays(-3), inDays(60), inDays(20)], today)).toMatchObject({
+      label: "Act within 6 weeks",
+      date: inDays(20),
+    });
   });
 
-  test("when every date has passed, the latest one is Act now", () => {
-    expect(signalPriority([inDays(-10), inDays(-2)], today)).toMatchObject({ label: "Act now", date: inDays(-2) });
+  test("when every date has passed, the latest one says act now", () => {
+    expect(signalPriority([inDays(-10), inDays(-2)], today)).toEqual({ label: "Act now", color: "error", date: inDays(-2) });
   });
 
-  test("no dates is Review", () => {
-    expect(signalPriority([], today)).toEqual({ label: "Review", color: "subtle" });
+  test("no dates reads no deadline", () => {
+    expect(signalPriority([], today)).toEqual({ label: "No deadline", color: "subtle" });
   });
 });
 
 test("a new signal's card shows its time sensitivity and a one-sentence summary", () => {
   const [atg] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, new Date("2026-12-01T12:00:00Z"));
-  expect(atg.priority).toMatchObject({ label: "Plan", color: "warning", date: "2027-01-08" });
+  expect(atg.priority).toEqual({ label: "Act within 6 weeks", color: "warning", date: "2027-01-08" });
   expect(atg.summary).toMatch(/Jan 8/);
   expect(atg.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
 });

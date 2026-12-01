@@ -40,7 +40,7 @@ const RANK: Record<AttentionRowStatus["label"], number> = {
 };
 
 /** A new signal's button opens it, named for what it is. */
-const VIEW_LABEL: Record<SignalType, string> = {
+export const VIEW_LABEL: Record<SignalType, string> = {
   "Court ruling": "View ruling",
   "Regulatory change": "View rule",
   "Enforcement action": "View action",
@@ -78,29 +78,33 @@ function taskRows(workstream: Workstream, now: Date): AttentionRow[] {
 }
 
 /** How soon the GC needs to act on a new signal, from the days to its next date. */
-export type SignalPriority =
-  | { label: "Act now"; color: "error"; date: string }
-  | { label: "Plan"; color: "warning"; date: string }
-  | { label: "Watch"; color: "success"; date: string }
-  | { label: "Review"; color: "subtle" };
+export type SignalPriority = {
+  /** An act-by window: "Act this week", "Act within 6 weeks", "No deadline". */
+  label: string;
+  /** Red within 14 days, amber within 45, green beyond, grey with no date (BCLOUD-17595). */
+  color: "error" | "warning" | "success" | "subtle";
+  /** The date that sets it, when there is one. */
+  date?: string;
+};
 
 const DAY_MS = 86_400_000;
 const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 
 /**
- * Act now within 14 days, Plan within 45, Watch beyond that, Review with no
- * date. The nearest date that hasn't passed counts; if all have passed, the
- * latest one does, as Act now.
+ * The window to act in before the signal's next date. The nearest date that
+ * hasn't passed counts; if all have passed, the latest one does, as Act now.
  */
 export function signalPriority(dates: string[], now: Date): SignalPriority {
-  if (!dates.length) return { label: "Review", color: "subtle" };
+  if (!dates.length) return { label: "No deadline", color: "subtle" };
   const today = utcDay(now);
   const sorted = [...dates].sort();
   const date = sorted.find((d) => Date.parse(d) >= today) ?? sorted[sorted.length - 1];
   const days = Math.round((Date.parse(date) - today) / DAY_MS);
-  if (days <= 14) return { label: "Act now", color: "error", date };
-  if (days <= 45) return { label: "Plan", color: "warning", date };
-  return { label: "Watch", color: "success", date };
+  if (days < 0) return { label: "Act now", color: "error", date };
+  if (days <= 7) return { label: "Act this week", color: "error", date };
+  if (days <= 14) return { label: "Act within 2 weeks", color: "error", date };
+  if (days <= 45) return { label: "Act within 6 weeks", color: "warning", date };
+  return { label: `Act within ${Math.ceil(days / 30)} months`, color: "success", date };
 }
 
 /** A new signal: one with no workstream yet, shown as a card above Your Focus. */
