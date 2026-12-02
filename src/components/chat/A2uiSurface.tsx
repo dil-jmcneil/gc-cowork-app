@@ -43,21 +43,21 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
     switch (component.component) {
       case "Column":
         return (
-          <Stack key={key} gap={SPACE.group}>
+          <Stack key={key} gap={SPACE[component.gap ?? "group"]}>
             {component.children.map(render)}
           </Stack>
         );
       case "Row":
         // Fields share the row's width; buttons keep their own size, left-aligned.
         return (
-          <Stack key={key} direction="row" alignItems="center" gap={SPACE.item} sx={{ "& > :not(.MuiButton-root)": { flex: 1, minWidth: 0 } }}>
+          <Stack key={key} direction="row" alignItems="center" gap={SPACE[component.gap ?? "item"]} sx={{ "& > :not(.MuiButton-root)": { flex: 1, minWidth: 0 } }}>
             {component.children.map(render)}
           </Stack>
         );
       case "Card":
         return (
           <Card key={key} variant="outlined" sx={{ p: 0 }}>
-            <CardContent sx={{ p: SPACE.block, "&:last-child": { pb: SPACE.block } }}>{render(component.child)}</CardContent>
+            <CardContent sx={{ p: SPACE.group, "&:last-child": { pb: SPACE.group } }}>{render(component.child)}</CardContent>
           </Card>
         );
       case "Text":
@@ -67,7 +67,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             variant={component.variant ?? "body1"}
             sx={{
               color: component.color === "muted" ? tokens.semantic.color.type.muted.value : undefined,
-              fontWeight: component.variant === "h5" || component.variant === "h6" ? tokens.semantic.fontWeight.emphasis.value : undefined,
+              fontWeight: component.variant === "h5" || component.variant === "h6" || component.weight === "emphasis" ? tokens.semantic.fontWeight.emphasis.value : undefined,
             }}
           >
             {String(resolveValue(component.text, data) ?? "")}

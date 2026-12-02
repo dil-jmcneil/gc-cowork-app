@@ -53,16 +53,26 @@ function cardSurface(prefix: string, body: A2uiComponent[], dataModel: Record<st
   };
 }
 
-/** Public path: "Is this your company?" with name and ticker, HQ, sector and products. */
+/** A muted label over its value: one labeled datapoint. */
+function field(id: string, label: string, value: string): A2uiComponent[] {
+  return [
+    { id, component: "Column", gap: "pair", children: [`${id}-label`, `${id}-value`] },
+    text(`${id}-label`, label, "textMd", true),
+    text(`${id}-value`, value),
+  ];
+}
+
+/** Public path: the question as the header, the name and ticker, then labeled HQ, sector and products. */
 export function companyCard(c: Company): A2uiSurface {
   return cardSurface("company", [
-    text("question", "Is this your company?", "textMd", true),
-    text("name", c.ticker ? `${c.legalName} (${c.ticker})` : c.legalName, "h6"),
-    text("hq", c.hq),
-    text("sector", c.sector),
-    text("products", c.products.join(", ")),
+    text("question", "Is this your company?", "h6"),
+    { id: "details", component: "Column", gap: "item", children: ["name", "hq", "sector", "products"] },
     { id: "actions", component: "Row", children: ["yes", "no"] },
   ], {}, [
+    { id: "name", component: "Text", text: c.ticker ? `${c.legalName} (${c.ticker})` : c.legalName, weight: "emphasis" },
+    ...field("hq", "Headquarters", c.hq),
+    ...field("sector", "Sector", c.sector),
+    ...field("products", "Products", c.products.join(", ")),
     { id: "yes", component: "Button", label: "Yes, that's us", action: { event: { name: "confirm_company" } } },
     { id: "no", component: "Button", label: "Not quite", variant: "outlined", action: { event: { name: "not_quite" } } },
   ]);
@@ -148,10 +158,10 @@ export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnsw
   return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
 }
 
-/** The company's email domain, a field for more, and Continue. */
+/** The question as the header, a field for more domains, and Continue. The company's own domain is in the message. */
 export function domainCard(c: Company): A2uiSurface {
   return cardSurface("domains", [
-    text("domain", `@${c.domain}`, "h6"),
+    text("question", `Does ${c.name} use any other email domains?`, "h6"),
     { id: "extra", component: "TextField", label: "Add a domain", value: { path: "/extra" }, placeholder: "example.com" },
     { id: "confirm", component: "Button", label: "Continue", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
   ], { extra: "" });

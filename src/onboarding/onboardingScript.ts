@@ -62,7 +62,7 @@ export function welcomeParts(company: Company): CannedReply[] {
   ];
 }
 
-const domainPrompt = (c: Company) => `I'll email people at @${c.domain}. Anyone else?`;
+const domainPrompt = (c: Company) => `I'll email people at @${c.domain}.`;
 
 const domainStep = (c: Company, lead?: string): CannedReply =>
   card(lead ? `${lead}\n\n${domainPrompt(c)}` : domainPrompt(c), domainCard(c));

@@ -10,7 +10,13 @@ export type A2uiValue = string | A2uiBinding;
 export type A2uiAction = { event: { name: string; context?: Record<string, A2uiValue> } };
 
 export type A2uiComponent =
-  | { id: string; component: "Column" | "Row"; children: string[] }
+  | {
+      id: string;
+      component: "Column" | "Row";
+      children: string[];
+      /** Space between children, from the SPACE scale; a Column defaults to group, a Row to item. */
+      gap?: "pair" | "item" | "group";
+    }
   | { id: string; component: "Card"; child: string }
   | {
       id: string;
@@ -18,6 +24,8 @@ export type A2uiComponent =
       text: A2uiValue;
       variant?: "h5" | "h6" | "body1" | "textMd";
       color?: "default" | "muted";
+      /** Semibold body text, for a name or subject. Headings are always semibold. */
+      weight?: "emphasis";
     }
   | {
       id: string;
