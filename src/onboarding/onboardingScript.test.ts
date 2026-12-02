@@ -153,9 +153,16 @@ describe("private path (Vox Media)", () => {
 
     const q2 = s.onboardingStep(ev("answer", { question: "1", value: "US and EU" }), NOW);
     expect(q2?.userText).toBe("US and EU");
-    expectCard(q2?.reply, "question-2-");
+    const card2 = expectCard(q2?.reply, "question-2-");
+    const dropdown = card2.components.find((c) => c.component === "Select");
+    expect(dropdown?.component === "Select" && dropdown.options).toHaveLength(74);
+    expect(dropdown).toMatchObject({ required: true, placeholder: "Choose an industry" });
+    expect(dropdown?.component === "Select" && dropdown.options).toContain("Media");
+    expect(picker(card2)).toBeUndefined();
+    expect(buttons(card2).map((b) => b.label)).toEqual(["Continue", "Skip"]);
+    expect(buttons(card2)[0].requireFields).toBe(true);
 
-    const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media and publishing" }), NOW);
+    const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media" }), NOW);
     const card3 = expectCard(q3?.reply, "question-3-");
     expect(chipOptions(card3)).toEqual(["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", "Not sure"]);
     expect(picker(card3)?.variant).toBe("multipleSelection");
@@ -170,16 +177,32 @@ describe("private path (Vox Media)", () => {
 
     const done = s.onboardingStep(ev("answer", { question: "4", value: "1,000+" }), NOW);
     const playback = textOf(done?.reply);
-    for (const answer of ["US and EU", "media and publishing", "FTC", "European Commission", "1,000+"]) {
+    for (const answer of ["US and EU", "is in media,", "FTC", "European Commission", "1,000+"]) {
       expect(playback).toContain(answer);
     }
     expectCard(done?.reply, "domain-entry-");
     expect(s.useOnboardingStore.getState().answers).toEqual({
       regions: "US and EU",
-      industry: "Media and publishing",
+      industry: "Media",
       regulators: ["FTC", "European Commission"],
       employees: "1,000+",
     });
+  });
+
+  test("the play-back lowercases an industry but keeps its acronyms", async () => {
+    const s = await load("vox");
+    expect(s.playBack(s.COMPANY, { industry: "IT Services", regulators: [] })).toBe("Got it: Vox Media is in IT services.");
+    expect(s.playBack(s.COMPANY, { industry: "Mortgage Real Estate Investment Trusts (REITs)", regulators: [] })).toBe(
+      "Got it: Vox Media is in mortgage real estate investment trusts (REITs).",
+    );
+  });
+
+  test("question 3 suggests the media regulators for any media industry", async () => {
+    const s = await load("vox");
+    s.onboardingStep(ev("answer_questions"), NOW);
+    s.onboardingStep(ev("answer", { question: "1", value: "Global" }), NOW);
+    const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Interactive Media & Services" }), NOW);
+    expect(chipOptions(expectCard(q3?.reply, "question-3-"))).toContain("Ofcom");
   });
 
   test("question 3 suggests the general regulators for other industries", async () => {
@@ -200,7 +223,7 @@ describe("private path (Vox Media)", () => {
     const s = await load("vox");
     s.onboardingStep(ev("answer_questions"), NOW);
     s.onboardingStep(ev("answer", { question: "1", value: "US only" }), NOW);
-    const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media and publishing" }), NOW);
+    const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media" }), NOW);
     expect(chipOptions(expectCard(q3?.reply, "question-3-"))).toEqual(["FTC", "SEC", "State attorneys general", "Not sure"]);
   });
 
@@ -272,7 +295,7 @@ describe("private path (Vox Media)", () => {
     const steps: A2uiActionEvent[] = [
       ev("answer_questions"),
       ev("answer", { question: "1", value: "US, EU and UK" }),
-      ev("answer", { question: "2", value: "Media and publishing" }),
+      ev("answer", { question: "2", value: "Media" }),
       ev("confirm_regulators", { regulators: ["Ofcom"] }),
       ev("answer", { question: "4", value: "250–1,000" }),
       ev("enter_domain", { domain: "voxmedia.com" }),

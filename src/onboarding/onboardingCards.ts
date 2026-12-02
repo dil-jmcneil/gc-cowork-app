@@ -5,13 +5,14 @@ import { signalPriority } from "@/home/attentionRows";
 import { signalType, type CollaboratorRole, type PlannedSignal } from "@/signals/signal";
 import { EMAIL_PATTERN } from "@/workstreams/ownerForm";
 
+import { GICS_INDUSTRIES, MEDIA_INDUSTRIES } from "./gicsIndustries";
 import type { PrivateAnswers } from "./onboardingStore";
 
 export type QuestionNumber = 1 | 2 | 3 | 4;
 
 export const QUESTION_OPTIONS = {
   1: ["US only", "US and EU", "US, EU and UK", "Global"],
-  2: ["Media and publishing", "Software", "Financial services", "Education", "Other"],
+  2: GICS_INDUSTRIES,
   4: ["Under 250", "250–1,000", "1,000+"],
 } as const;
 
@@ -110,7 +111,7 @@ const includesEu = (regions?: string) => !!regions && (/\bEU\b/.test(regions) ||
 /** Question 3's chips, suggested from where the company works and its industry. */
 export function regulatorOptions(answers: PrivateAnswers): string[] {
   const eu = includesEu(answers.regions);
-  if (answers.industry === "Media and publishing" && eu) {
+  if (answers.industry && MEDIA_INDUSTRIES.includes(answers.industry) && eu) {
     return ["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", NOT_SURE];
   }
   return ["FTC", "SEC", "State attorneys general", ...(eu ? ["European Commission"] : []), NOT_SURE];
@@ -129,7 +130,7 @@ function questionText(n: QuestionNumber, c: Company): string {
   }
 }
 
-/** One question: "Question N of 4", the question, its options as a radio list (checkboxes for 3), then Continue and Skip. */
+/** One question: "Question N of 4", the question, its options (a radio list; a dropdown of GICS industries for 2; checkboxes for 3), then Continue and Skip. */
 export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnswers): A2uiSurface {
   const question = String(n);
   const head = [text("step", `Question ${n} of 4`, "textMd", true), text("question", questionText(n, c), "h6")];
@@ -154,7 +155,9 @@ export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnsw
   const picker: A2uiComponent =
     n === 3
       ? { id: "options", component: "ChoicePicker", variant: "multipleSelection", value: { path: "/value" }, options: regulatorOptions(answers) }
-      : { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/value" }, options: [...QUESTION_OPTIONS[n]], required: true };
+      : n === 2
+        ? { id: "options", component: "Select", value: { path: "/value" }, options: QUESTION_OPTIONS[2], placeholder: "Choose an industry", required: true }
+        : { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/value" }, options: [...QUESTION_OPTIONS[n]], required: true };
   return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
 }
 

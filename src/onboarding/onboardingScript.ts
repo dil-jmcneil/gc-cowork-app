@@ -85,13 +85,20 @@ const collaboratorStep = (lead: string): CannedReply =>
 const list = (items: string[]) =>
   items.length <= 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
+/** "IT Services" reads "IT services": each word lower-case unless it carries an acronym. */
+const lowerKeepingAcronyms = (s: string) =>
+  s
+    .split(" ")
+    .map((w) => (/[A-Z]{2,}/.test(w) ? w : w.toLowerCase()))
+    .join(" ");
+
 /** The answers in one line, or the "less information" line when nothing was answered. */
 export function playBack(c: Company, a: PrivateAnswers): string {
   const regulators = a.regulators.filter((r) => r !== NOT_SURE).map((r) => r.replace("State attorneys", "state attorneys"));
   // Regulators go last: their own "and" reads cleanly only at the end of the list.
   const facts = [
     a.regions && (a.regions === "Global" ? "works globally" : `works in the ${a.regions.replace("US only", "US")}`),
-    a.industry && (a.industry === "Other" ? undefined : `is in ${a.industry.toLowerCase()}`),
+    a.industry && `is in ${lowerKeepingAcronyms(a.industry)}`,
     a.employees && `has ${a.employees.replace("Under", "under")} employees`,
     regulators.length ? `deals with ${list(regulators)}` : undefined,
   ].filter((f): f is string => !!f);

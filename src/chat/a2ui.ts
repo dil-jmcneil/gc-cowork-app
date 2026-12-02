@@ -61,9 +61,12 @@ export type A2uiComponent =
   | {
       id: string;
       component: "Select";
-      label: string;
+      /** Shown above the dropdown; leave it out when the card's heading asks the question. */
+      label?: string;
       value: A2uiBinding;
       options: string[];
+      /** Shown inside while nothing is picked. Defaults to "Choose an option". */
+      placeholder?: string;
       required?: boolean;
     }
   | {

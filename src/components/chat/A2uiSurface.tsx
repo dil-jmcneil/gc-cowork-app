@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Checkbox, FormControlLabel, MenuItem, Radio, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Box, Button, Card, CardContent, Checkbox, FormControlLabel, MenuItem, Radio, Stack, TextField, Typography, useTheme } from "@mui/material";
 import { useState, type ReactNode } from "react";
 
 import {
@@ -137,7 +137,8 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           </Stack>
         );
       }
-      case "Select":
+      case "Select": {
+        const placeholder = component.placeholder ?? "Choose an option";
         return (
           <TextField
             key={key}
@@ -149,6 +150,21 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             value={String(getPath(data, component.value.path) ?? "")}
             disabled={readOnly}
             onChange={(e) => setData((d) => setPath(d, component.value.path, e.target.value))}
+            slotProps={{
+              htmlInput: { "aria-label": component.label ?? placeholder },
+              select: {
+                displayEmpty: true,
+                // The Atlas dropdown's placeholder, in the input's placeholder color.
+                renderValue: (selected) =>
+                  selected ? (
+                    String(selected)
+                  ) : (
+                    <Box component="span" sx={{ color: tokens.component.input.outlined.default.placeholder.color.value }}>
+                      {placeholder}
+                    </Box>
+                  ),
+              },
+            }}
           >
             {component.options.map((option) => (
               <MenuItem key={option} value={option}>
@@ -157,6 +173,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             ))}
           </TextField>
         );
+      }
       case "StatusIndicator":
         return (
           <Stack key={key} direction="row" sx={{ alignSelf: "flex-start" }}>
