@@ -424,6 +424,7 @@ export function AtlasChatMessage({
   message,
   showWorkingIndicator = false,
   hideAgentHeader = false,
+  hideFooter = false,
   isLatest = false,
 }: {
   message: ChatMessage;
@@ -431,6 +432,8 @@ export function AtlasChatMessage({
   isLatest?: boolean;
   /** The side chat shows agent messages without the timestamp header. */
   hideAgentHeader?: boolean;
+  /** No divider and no copy action under Cowork's messages (side chats always drop them). */
+  hideFooter?: boolean;
   /** The conversation owns which single Working/Thinking block gets the mark. */
   showWorkingIndicator?: boolean;
 }) {
@@ -566,8 +569,8 @@ export function AtlasChatMessage({
         )
       }
       footer={
-        // The side chat has no footer: no divider, no copy action.
-        !hideAgentHeader && !isStreaming && text ? (
+        // The side chat and onboarding have no footer: no divider, no copy action.
+        !hideAgentHeader && !hideFooter && !isStreaming && text ? (
           variant === "refreshed" ? (
             <Stack alignItems="flex-end">
               <CopyMessageAction text={text} />
