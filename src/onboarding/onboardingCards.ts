@@ -158,13 +158,42 @@ export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnsw
   return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
 }
 
-/** The question as the header, a field for more domains, and Continue. The company's own domain is in the message. */
-export function domainCard(c: Company): A2uiSurface {
-  return cardSurface("domains", [
-    text("question", `Does ${c.name} use any other email domains?`, "h6"),
-    { id: "extra", component: "TextField", label: "Add a domain", value: { path: "/extra" }, placeholder: "example.com" },
-    { id: "confirm", component: "Button", label: "Continue", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
-  ], { extra: "" });
+/** A domain like "example.com", with or without a leading "@". */
+export const DOMAIN_PATTERN = "^@?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$";
+
+/** The guessed email domain as a yes-or-no question. */
+export function domainGuessCard(guess: string): A2uiSurface {
+  return cardSurface("domain-guess", [
+    text("question", `Is @${guess} your email domain?`, "h6"),
+    { id: "actions", component: "Row", children: ["yes", "no"] },
+  ], {}, [
+    { id: "yes", component: "Button", label: "Yes, that's it", action: { event: { name: "confirm_domain" } } },
+    { id: "no", component: "Button", label: "No", variant: "outlined", action: { event: { name: "wrong_domain" } } },
+  ]);
+}
+
+/** The email domain as a question, one required field, and Continue. */
+export function domainEntryCard(c: Company): A2uiSurface {
+  return cardSurface("domain-entry", [
+    text("question", `What's ${c.possessive} email domain?`, "h6"),
+    {
+      id: "domain",
+      component: "TextField",
+      label: "Email domain",
+      value: { path: "/domain" },
+      placeholder: "example.com",
+      required: true,
+      validationRegexp: DOMAIN_PATTERN,
+      validationMessage: "Enter a domain like example.com.",
+    },
+    {
+      id: "continue",
+      component: "Button",
+      label: "Continue",
+      requireFields: true,
+      action: { event: { name: "enter_domain", context: { domain: { path: "/domain" } } } },
+    },
+  ], { domain: "" });
 }
 
 const ROWS = 3;

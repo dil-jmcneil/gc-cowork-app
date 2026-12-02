@@ -36,6 +36,8 @@ export type A2uiComponent =
       placeholder?: string;
       /** The value must match this pattern to count as filled in. */
       validationRegexp?: string;
+      /** Shown under the field when its value doesn't match. Defaults to the email message. */
+      validationMessage?: string;
     }
   | {
       id: string;

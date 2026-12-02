@@ -95,7 +95,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             value={value}
             disabled={readOnly}
             error={showError}
-            helperText={showError ? "Enter a valid email address." : undefined}
+            helperText={showError ? (component.validationMessage ?? "Enter a valid email address.") : undefined}
             onChange={(e) => setData((d) => setPath(d, component.value.path, e.target.value))}
             onBlur={() => setTouched((t) => new Set(t).add(component.id))}
             inputProps={{ "aria-label": component.label }}

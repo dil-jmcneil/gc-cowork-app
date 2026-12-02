@@ -12,7 +12,7 @@ if (!hasPlan(eu)) throw new Error("EU signal needs a plan");
 
 const product: Collaborator = { name: "Ana Ruiz", email: "ana@vox.com", role: "Product" };
 
-afterEach(() => useOnboardingStore.setState({ extraDomains: [], collaborators: [], answers: { regulators: [] } }));
+afterEach(() => useOnboardingStore.setState({ domain: undefined, collaborators: [], answers: { regulators: [] } }));
 
 test("a matching collaborator is suggested for the task", () => {
   const owners = suggestedOwners(eu, [product]);
@@ -41,7 +41,7 @@ test("a complete row is kept", () => {
   expect(validCollaborators([{ ...product, name: " Ana Ruiz " }])).toHaveLength(1);
 });
 
-test("an extra domain counts as inside the company", () => {
-  useOnboardingStore.getState().setExtraDomains(["vox.com"]);
+test("the domain confirmed in onboarding counts as inside the company", () => {
+  useOnboardingStore.getState().setDomain("vox.com");
   expect(ownerFromEntry({ name: "Ana Ruiz", email: "ana@vox.com" }).kind).toBe("directory");
 });

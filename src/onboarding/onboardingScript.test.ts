@@ -16,7 +16,7 @@ async function load(id: CompanyId) {
     import("@/workstreams/links"),
     import("@/home/attentionRows"),
   ]);
-  store.useOnboardingStore.setState({ extraDomains: [], collaborators: [], answers: { regulators: [] } });
+  store.useOnboardingStore.setState({ domain: undefined, collaborators: [], answers: { regulators: [] } });
   return { ...script, ...cards, ...store, COMPANY: company.COMPANY, EU_AI_ACT: eu.EU_AI_ACT, ...links, ...rows };
 }
 
@@ -73,10 +73,15 @@ describe("public path (Coursera)", () => {
 
     const confirmed = s.onboardingStep(ev("confirm_company"), NOW);
     expect(confirmed?.userText).toBe("Yes, that's us");
-    expect(textOf(confirmed?.reply)).toContain("@coursera.org");
-    expectCard(confirmed?.reply, "domains-");
+    const guess = expectCard(confirmed?.reply, "domain-guess-");
+    expect(JSON.stringify(guess)).toContain("Is @coursera.org your email domain?");
+    expect(buttons(guess).map((b) => b.label)).toEqual(["Yes, that's it", "No"]);
+    expect(guess.components.some((c) => c.component === "TextField")).toBe(false);
 
-    expectCard(s.onboardingStep(ev("confirm_domains", { domains: "" }), NOW)?.reply, "collaborators-");
+    const yes = s.onboardingStep(ev("confirm_domain"), NOW);
+    expect(yes?.userText).toBe("Yes, that's it");
+    expect(s.useOnboardingStore.getState().domain).toBe("coursera.org");
+    expectCard(yes?.reply, "collaborators-");
 
     const scanned = s.onboardingStep(ev("skip_collaborators"), NOW);
     expect(textOf(scanned?.reply)).toContain("Checking Coursera against this year's rulings and regulations…");
@@ -104,7 +109,26 @@ describe("public path (Coursera)", () => {
     expect(buttons(matches).map((b) => b.label)).toEqual(["Continue"]);
     const picked = s.onboardingStep(ev("pick_match", { name: "Coursera Ventures" }), NOW);
     expect(picked?.userText).toBe("Coursera Ventures");
-    expectCard(picked?.reply, "domains-");
+    expectCard(picked?.reply, "domain-guess-");
+  });
+
+  test("a wrong guess asks for the domain, and the answer is stored clean", async () => {
+    const s = await load("coursera");
+    const no = s.onboardingStep(ev("wrong_domain"), NOW);
+    expect(no?.userText).toBe("No");
+    const entry = expectCard(no?.reply, "domain-entry-");
+    expect(JSON.stringify(entry)).toContain("What's Coursera's email domain?");
+    const entered = s.onboardingStep(ev("enter_domain", { domain: " @Coursera.COM " }), NOW);
+    expect(entered?.userText).toBe("@coursera.com");
+    expect(s.useOnboardingStore.getState().domain).toBe("coursera.com");
+    expectCard(entered?.reply, "collaborators-");
+  });
+
+  test("a domain that isn't one moves nothing on", async () => {
+    const s = await load("coursera");
+    expect(s.onboardingStep(ev("enter_domain", { domain: "coursera" }), NOW)).toBeUndefined();
+    expect(s.onboardingStep(ev("enter_domain", { domain: "" }), NOW)).toBeUndefined();
+    expect(s.useOnboardingStore.getState().domain).toBeUndefined();
   });
 
   test("not now goes home", async () => {
@@ -149,7 +173,7 @@ describe("private path (Vox Media)", () => {
     for (const answer of ["US and EU", "media and publishing", "FTC", "European Commission", "1,000+"]) {
       expect(playback).toContain(answer);
     }
-    expectCard(done?.reply, "domains-");
+    expectCard(done?.reply, "domain-entry-");
     expect(s.useOnboardingStore.getState().answers).toEqual({
       regions: "US and EU",
       industry: "Media and publishing",
@@ -191,8 +215,8 @@ describe("private path (Vox Media)", () => {
     expect(textOf(done?.reply)).toContain(
       "No problem. I'll match on less information, so some signals may be broader than you need.",
     );
-    expectCard(done?.reply, "domains-");
-    expectCard(s.onboardingStep(ev("confirm_domains", { domains: "" }), NOW)?.reply, "collaborators-");
+    expectCard(done?.reply, "domain-entry-");
+    expectCard(s.onboardingStep(ev("enter_domain", { domain: "voxmedia.com" }), NOW)?.reply, "collaborators-");
     expectCard(s.onboardingStep(ev("skip_collaborators"), NOW)?.reply, "signal-");
   });
 
@@ -200,15 +224,13 @@ describe("private path (Vox Media)", () => {
     const s = await load("vox");
     const skipped = s.onboardingStep(ev("skip_questions"), NOW);
     expect(skipped?.userText).toBe("Skip for now");
-    expectCard(skipped?.reply, "domains-");
-  });
-
-  test("stores extra domains trimmed, lower-case and without @", async () => {
-    const s = await load("vox");
-    s.onboardingStep(ev("confirm_domains", { domains: " @Vox.com " }), NOW);
-    expect(s.useOnboardingStore.getState().extraDomains).toEqual(["vox.com"]);
-    s.onboardingStep(ev("confirm_domains", { domains: "theverge.com, @VOXMEDIA.com,, eater.com" }), NOW);
-    expect(s.useOnboardingStore.getState().extraDomains).toEqual(["theverge.com", "eater.com"]);
+    expect(textOf(skipped?.reply)).toContain("I couldn't find Vox Media's email domain.");
+    const entry = expectCard(skipped?.reply, "domain-entry-");
+    expect(buttons(entry).map((b) => b.label)).toEqual(["Continue"]);
+    expect(buttons(entry)[0].requireFields).toBe(true);
+    const fields = entry.components.filter((c) => c.component === "TextField");
+    expect(fields).toHaveLength(1);
+    expect(fields[0]).toMatchObject({ label: "Email domain", required: true });
   });
 
   test("saves only the complete collaborator rows", async () => {
@@ -253,7 +275,7 @@ describe("private path (Vox Media)", () => {
       ev("answer", { question: "2", value: "Media and publishing" }),
       ev("confirm_regulators", { regulators: ["Ofcom"] }),
       ev("answer", { question: "4", value: "250–1,000" }),
-      ev("confirm_domains", { domains: "theverge.com" }),
+      ev("enter_domain", { domain: "voxmedia.com" }),
       ev("save_collaborators", { rows: [] }),
       ev("not_now"),
     ];
