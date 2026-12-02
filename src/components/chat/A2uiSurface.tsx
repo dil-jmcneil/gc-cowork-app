@@ -62,8 +62,8 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           <Card
             key={key}
             variant="outlined"
-            // About half the message column, at least 360px for readable fields, but never wider than a narrow column.
-            sx={{ p: 0, width: "50%", minWidth: `min(${A2UI_CARD_MIN_WIDTH}px, 100%)` }}
+            // About 70% of the message column, at least 360px for readable fields, but never wider than a narrow column.
+            sx={{ p: 0, width: "70%", minWidth: `min(${A2UI_CARD_MIN_WIDTH}px, 100%)` }}
           >
             <CardContent sx={{ p: SPACE.group, "&:last-child": { pb: SPACE.group } }}>{render(component.child)}</CardContent>
           </Card>
