@@ -108,9 +108,10 @@ export function isUnassigned(owner: TaskOwner): boolean {
 
 export type OwnerEntry = { name: string; email: string };
 
-/** Email domains that count as inside the company. */
+/** Email domains that count as inside the company: the story's, and the one confirmed in onboarding. */
 export function companyDomains(): string[] {
-  return [COMPANY.domain, ...useOnboardingStore.getState().extraDomains];
+  const confirmed = useOnboardingStore.getState().domain;
+  return confirmed && confirmed !== COMPANY.domain ? [COMPANY.domain, confirmed] : [COMPANY.domain];
 }
 
 /**

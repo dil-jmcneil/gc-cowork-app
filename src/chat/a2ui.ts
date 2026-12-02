@@ -7,10 +7,24 @@
 export type A2uiBinding = { path: string };
 export type A2uiValue = string | A2uiBinding;
 
+/** One option of a RadioGroup, CheckBoxGroup or Dropdown: the label shown, the value bound. */
+export type A2uiOption = { label: string; value: string };
+
+/** Options whose value is their label, for lists where the answer is what you read. */
+export function optionsOf(labels: readonly string[]): A2uiOption[] {
+  return labels.map((label) => ({ label, value: label }));
+}
+
 export type A2uiAction = { event: { name: string; context?: Record<string, A2uiValue> } };
 
 export type A2uiComponent =
-  | { id: string; component: "Column" | "Row"; children: string[] }
+  | {
+      id: string;
+      component: "Column" | "Row";
+      children: string[];
+      /** Space between children, from the SPACE scale; a Column defaults to group, a Row to item. */
+      gap?: "pair" | "item" | "group";
+    }
   | { id: string; component: "Card"; child: string }
   | {
       id: string;
@@ -18,6 +32,8 @@ export type A2uiComponent =
       text: A2uiValue;
       variant?: "h5" | "h6" | "body1" | "textMd";
       color?: "default" | "muted";
+      /** Semibold body text, for a name or subject. Headings are always semibold. */
+      weight?: "emphasis";
     }
   | {
       id: string;
@@ -28,6 +44,8 @@ export type A2uiComponent =
       placeholder?: string;
       /** The value must match this pattern to count as filled in. */
       validationRegexp?: string;
+      /** Shown under the field when its value doesn't match. Defaults to the email message. */
+      validationMessage?: string;
     }
   | {
       id: string;
@@ -40,17 +58,36 @@ export type A2uiComponent =
     }
   | {
       id: string;
-      component: "ChoiceChips";
-      /** Bound to a `string[]` of the selected options. */
+      /** Radios bound to the picked option's value. */
+      component: "RadioGroup";
       value: A2uiBinding;
-      options: string[];
+      options: A2uiOption[];
+      /** Group label shown above the radios. */
+      label?: string;
+      /** Our extension: something must be picked before a `requireFields` button enables. */
+      required?: boolean;
     }
   | {
       id: string;
-      component: "Select";
-      label: string;
+      /** Checkboxes bound to a `string[]` of the picked options' values. */
+      component: "CheckBoxGroup";
       value: A2uiBinding;
-      options: string[];
+      options: A2uiOption[];
+      /** Group label shown above the checkboxes. */
+      label?: string;
+      /** Our extension: something must be picked before a `requireFields` button enables. */
+      required?: boolean;
+    }
+  | {
+      id: string;
+      component: "Dropdown";
+      value: A2uiBinding;
+      options: A2uiOption[];
+      /** Shown above the dropdown; leave it out when the card's heading asks the question. */
+      label?: string;
+      /** Shown inside while nothing is picked. Defaults to "Choose an option". */
+      placeholder?: string;
+      /** Our extension: a value must be picked before a `requireFields` button enables. */
       required?: boolean;
     }
   | {
@@ -111,13 +148,18 @@ export function toggleOption(list: string[], option: string): string[] {
   return list.includes(option) ? list.filter((o) => o !== option) : [...list, option];
 }
 
-/** Ids of required fields that are blank or don't match their pattern. */
+const REQUIRABLE = ["TextField", "Dropdown", "RadioGroup", "CheckBoxGroup"] as const;
+type RequirableField = Extract<A2uiComponent, { component: (typeof REQUIRABLE)[number] }>;
+
+/** Ids of required fields that are blank, unpicked, or don't match their pattern. */
 export function missingRequired(surface: A2uiSurface, data: unknown): string[] {
   return surface.components
-    .filter((c): c is Extract<A2uiComponent, { component: "TextField" | "Select" }> => c.component === "TextField" || c.component === "Select")
+    .filter((c): c is RequirableField => (REQUIRABLE as readonly string[]).includes(c.component))
     .filter((field) => {
       if (!field.required) return false;
-      const value = String(getPath(data, field.value.path) ?? "").trim();
+      const raw = getPath(data, field.value.path);
+      if (Array.isArray(raw)) return raw.length === 0;
+      const value = String(raw ?? "").trim();
       if (!value) return true;
       return field.component === "TextField" && field.validationRegexp ? !new RegExp(field.validationRegexp).test(value) : false;
     })

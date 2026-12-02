@@ -10,10 +10,13 @@ import { DiligentLogo } from "./DiligentLogo";
 export function AtlasChatMessages({
   messages,
   hideAgentHeader = false,
+  hideFooter = false,
 }: {
   messages: ChatMessage[];
   /** Side chats show agent messages with no timestamp. */
   hideAgentHeader?: boolean;
+  /** No divider or copy action under Cowork's messages. */
+  hideFooter?: boolean;
 }) {
   const refreshed = useThemeVariantStore((state) => state.variant === "refreshed");
   const placement = brandActivityPlacement(messages);
@@ -25,6 +28,7 @@ export function AtlasChatMessages({
           message={message}
           isLatest={index === messages.length - 1}
           hideAgentHeader={hideAgentHeader}
+          hideFooter={hideFooter}
           showWorkingIndicator={refreshed && placement.kind === "working" && placement.messageId === message.id}
         />
       ))}

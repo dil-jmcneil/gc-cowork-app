@@ -72,6 +72,12 @@ test("StrictMode creates one Getting started chat and one welcome", () => {
   expect(el.textContent!.split("Welcome to Diligent Cowork").length - 1).toBe(1);
 });
 
+test("messages have no copy action or footer divider", () => {
+  const el = mount();
+  expect(el.textContent).toContain("Welcome to Diligent Cowork");
+  expect(el.querySelector('[aria-label="Copy message"]')).toBeNull();
+});
+
 test("has no navigation landmark", () => {
   mount();
   expect(document.querySelector("nav, [role='navigation']")).toBeNull();

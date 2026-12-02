@@ -15,6 +15,8 @@ export type PrototypeChatThreadProps = {
   header?: ReactNode;
   /** Page surface behind the thread: "subtle" (main chat) or "default" (white side panel). */
   surface?: "subtle" | "default";
+  /** Drop the divider and copy action under Cowork's messages (onboarding). */
+  hideMessageFooter?: boolean;
   /** Runs when the user sends a message; a returned string becomes the assistant's reply. */
   onUserMessage?: (text: string) => CannedReply | undefined;
   /** Runs when an A2UI surface in the thread fires its action: what to post as you, and the reply. */
@@ -35,6 +37,7 @@ export function PrototypeChatThread({
   chatId,
   header,
   surface = "subtle",
+  hideMessageFooter = false,
   onUserMessage,
   onSurfaceAction,
 }: PrototypeChatThreadProps) {
@@ -125,7 +128,7 @@ export function PrototypeChatThread({
             }}
           >
             <AIChatContent>
-              <AtlasChatMessages messages={messages} hideAgentHeader={surface === "default"} />
+              <AtlasChatMessages messages={messages} hideAgentHeader={surface === "default"} hideFooter={hideMessageFooter} />
             </AIChatContent>
             {/* Breathing room so the last message isn't flush against the
                 composer once scrolled to the bottom. */}

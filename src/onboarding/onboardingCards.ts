@@ -1,17 +1,18 @@
-import type { A2uiComponent, A2uiSurface } from "@/chat/a2ui";
+import { optionsOf, type A2uiComponent, type A2uiSurface } from "@/chat/a2ui";
 import type { Company } from "@/company/company";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
 import { signalPriority } from "@/home/attentionRows";
 import { signalType, type CollaboratorRole, type PlannedSignal } from "@/signals/signal";
 import { EMAIL_PATTERN } from "@/workstreams/ownerForm";
 
+import { GICS_INDUSTRIES, MEDIA_INDUSTRIES } from "./gicsIndustries";
 import type { PrivateAnswers } from "./onboardingStore";
 
 export type QuestionNumber = 1 | 2 | 3 | 4;
 
 export const QUESTION_OPTIONS = {
   1: ["US only", "US and EU", "US, EU and UK", "Global"],
-  2: ["Media and publishing", "Software", "Financial services", "Education", "Other"],
+  2: GICS_INDUSTRIES,
   4: ["Under 250", "250–1,000", "1,000+"],
 } as const;
 
@@ -53,31 +54,44 @@ function cardSurface(prefix: string, body: A2uiComponent[], dataModel: Record<st
   };
 }
 
-/** Public path: "Is this your company?" with name and ticker, HQ, sector and products. */
+/** A muted label over its value: one labeled datapoint. */
+function field(id: string, label: string, value: string): A2uiComponent[] {
+  return [
+    { id, component: "Column", gap: "pair", children: [`${id}-label`, `${id}-value`] },
+    text(`${id}-label`, label, "textMd", true),
+    text(`${id}-value`, value),
+  ];
+}
+
+/** Public path: the question as the header, the name and ticker, then labeled HQ, sector and products. */
 export function companyCard(c: Company): A2uiSurface {
   return cardSurface("company", [
-    text("question", "Is this your company?", "textMd", true),
-    text("name", c.ticker ? `${c.legalName} (${c.ticker})` : c.legalName, "h6"),
-    text("hq", c.hq),
-    text("sector", c.sector),
-    text("products", c.products.join(", ")),
+    text("question", "Is this your company?", "h6"),
+    { id: "details", component: "Column", gap: "item", children: ["name", "hq", "sector", "products"] },
     { id: "actions", component: "Row", children: ["yes", "no"] },
   ], {}, [
+    { id: "name", component: "Text", text: c.ticker ? `${c.legalName} (${c.ticker})` : c.legalName, weight: "emphasis" },
+    ...field("hq", "Headquarters", c.hq),
+    ...field("sector", "Sector", c.sector),
+    ...field("products", "Products", c.products.join(", ")),
     { id: "yes", component: "Button", label: "Yes, that's us", action: { event: { name: "confirm_company" } } },
     { id: "no", component: "Button", label: "Not quite", variant: "outlined", action: { event: { name: "not_quite" } } },
   ]);
 }
 
-/** Close matches after "Not quite". Any of them carries on with the company's data. */
+/** Close matches after "Not quite", as a radio list. Any of them carries on with the company's data. */
 export function matchCard(c: Company): A2uiSurface {
   const names = [c.legalName, `${c.name} Global Ltd`, `${c.name} Ventures`];
-  return cardSurface("matches", [{ id: "options", component: "Row", children: names.map((_, i) => `match-${i}`) }], {}, names.map((name, i) => ({
-    id: `match-${i}`,
-    component: "Button" as const,
-    label: name,
-    variant: "outlined" as const,
-    action: { event: { name: "pick_match", context: { name } } },
-  })));
+  return cardSurface("matches", [
+    { id: "options", component: "RadioGroup", value: { path: "/name" }, options: optionsOf(names), required: true },
+    {
+      id: "continue",
+      component: "Button",
+      label: "Continue",
+      requireFields: true,
+      action: { event: { name: "pick_match", context: { name: { path: "/name" } } } },
+    },
+  ], { name: "" });
 }
 
 /** Private path: the offer to answer four questions. */
@@ -97,7 +111,7 @@ const includesEu = (regions?: string) => !!regions && (/\bEU\b/.test(regions) ||
 /** Question 3's chips, suggested from where the company works and its industry. */
 export function regulatorOptions(answers: PrivateAnswers): string[] {
   const eu = includesEu(answers.regions);
-  if (answers.industry === "Media and publishing" && eu) {
+  if (answers.industry && MEDIA_INDUSTRIES.includes(answers.industry) && eu) {
     return ["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", NOT_SURE];
   }
   return ["FTC", "SEC", "State attorneys general", ...(eu ? ["European Commission"] : []), NOT_SURE];
@@ -116,56 +130,73 @@ function questionText(n: QuestionNumber, c: Company): string {
   }
 }
 
-/** One question: "Question N of 4", the question, its options and its own Skip. */
+/** One question: "Question N of 4", the question, its options (a radio list; a dropdown of GICS industries for 2; checkboxes for 3), then Continue and Skip. */
 export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnswers): A2uiSurface {
   const question = String(n);
-  const skip: A2uiComponent = {
-    id: "skip",
-    component: "Button",
-    label: "Skip",
-    variant: "text",
-    action: { event: { name: "skip_question", context: { question } } },
-  };
   const head = [text("step", `Question ${n} of 4`, "textMd", true), text("question", questionText(n, c), "h6")];
-  if (n === 3) {
-    return cardSurface(`question-${n}`, [
-      ...head,
-      { id: "chips", component: "ChoiceChips", value: { path: "/regulators" }, options: regulatorOptions(answers) },
-      { id: "actions", component: "Row", children: ["confirm", "skip"] },
-    ], { regulators: [] }, [
-      {
-        id: "confirm",
-        component: "Button",
-        label: "Confirm",
-        action: { event: { name: "confirm_regulators", context: { regulators: { path: "/regulators" } } } },
-      },
-      skip,
-    ]);
-  }
-  const options = QUESTION_OPTIONS[n];
-  return cardSurface(`question-${n}`, [
-    ...head,
-    { id: "options", component: "Row", children: options.map((_, i) => `option-${i}`) },
-    { id: "skip-row", component: "Row", children: ["skip"] },
+  const actions: A2uiComponent[] = [
+    { id: "actions", component: "Row", children: ["continue", "skip"] },
+    n === 3
+      ? {
+          id: "continue",
+          component: "Button",
+          label: "Continue",
+          action: { event: { name: "confirm_regulators", context: { regulators: { path: "/value" } } } },
+        }
+      : {
+          id: "continue",
+          component: "Button",
+          label: "Continue",
+          requireFields: true,
+          action: { event: { name: "answer", context: { question, value: { path: "/value" } } } },
+        },
+    { id: "skip", component: "Button", label: "Skip", variant: "text", action: { event: { name: "skip_question", context: { question } } } },
+  ];
+  const picker: A2uiComponent =
+    n === 3
+      ? { id: "options", component: "CheckBoxGroup", value: { path: "/value" }, options: optionsOf(regulatorOptions(answers)) }
+      : n === 2
+        ? { id: "options", component: "Dropdown", value: { path: "/value" }, options: optionsOf(QUESTION_OPTIONS[2]), placeholder: "Choose an industry", required: true }
+        : { id: "options", component: "RadioGroup", value: { path: "/value" }, options: optionsOf(QUESTION_OPTIONS[n]), required: true };
+  return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
+}
+
+/** A domain like "example.com", with or without a leading "@". */
+export const DOMAIN_PATTERN = "^@?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$";
+
+/** The guessed email domain as a yes-or-no question. */
+export function domainGuessCard(guess: string): A2uiSurface {
+  return cardSurface("domain-guess", [
+    text("question", `Is @${guess} your email domain?`, "h6"),
+    { id: "actions", component: "Row", children: ["yes", "no"] },
   ], {}, [
-    ...options.map((value, i) => ({
-      id: `option-${i}`,
-      component: "Button" as const,
-      label: value,
-      variant: "outlined" as const,
-      action: { event: { name: "answer", context: { question, value } } },
-    })),
-    skip,
+    { id: "yes", component: "Button", label: "Yes, that's it", action: { event: { name: "confirm_domain" } } },
+    { id: "no", component: "Button", label: "No", variant: "outlined", action: { event: { name: "wrong_domain" } } },
   ]);
 }
 
-/** The company's email domain, a field for more, and Confirm. */
-export function domainCard(c: Company): A2uiSurface {
-  return cardSurface("domains", [
-    text("domain", `@${c.domain}`, "h6"),
-    { id: "extra", component: "TextField", label: "Add a domain", value: { path: "/extra" }, placeholder: "example.com" },
-    { id: "confirm", component: "Button", label: "Confirm", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
-  ], { extra: "" });
+/** The email domain as a question, one required field, and Continue. */
+export function domainEntryCard(c: Company): A2uiSurface {
+  return cardSurface("domain-entry", [
+    text("question", `What's ${c.possessive} email domain?`, "h6"),
+    {
+      id: "domain",
+      component: "TextField",
+      label: "Email domain",
+      value: { path: "/domain" },
+      placeholder: "example.com",
+      required: true,
+      validationRegexp: DOMAIN_PATTERN,
+      validationMessage: "Enter a domain like example.com.",
+    },
+    {
+      id: "continue",
+      component: "Button",
+      label: "Continue",
+      requireFields: true,
+      action: { event: { name: "enter_domain", context: { domain: { path: "/domain" } } } },
+    },
+  ], { domain: "" });
 }
 
 const ROWS = 3;
@@ -179,8 +210,8 @@ export function collaboratorCard(): A2uiSurface {
     rows.push({ id: `row-${i}`, component: "Row", children: [`name-${i}`, `email-${i}`, `role-${i}`] });
     fields.push(
       { id: `name-${i}`, component: "TextField", label: "Name", value: at("name") },
-      { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), placeholder: "name@company.com", validationRegexp: EMAIL_PATTERN },
-      { id: `role-${i}`, component: "Select", label: "What they handle", value: at("role"), options: COLLABORATOR_ROLES },
+      { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), validationRegexp: EMAIL_PATTERN },
+      { id: `role-${i}`, component: "Dropdown", label: "What they handle", value: at("role"), options: optionsOf(COLLABORATOR_ROLES) },
     );
   }
   return cardSurface("collaborators", [

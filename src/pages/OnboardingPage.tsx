@@ -109,6 +109,7 @@ export default function OnboardingPage() {
         {chatId ? (
           <PrototypeChatThread
             chatId={chatId}
+            hideMessageFooter
             onUserMessage={() => "Use the card above to keep going."}
             onSurfaceAction={onSurfaceAction}
           />

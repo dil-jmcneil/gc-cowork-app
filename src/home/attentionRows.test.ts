@@ -1,3 +1,4 @@
+import { daysFrom } from "@/company/demoClock";
 import { EU_AI_ACT } from "@/signals/euAiAct";
 import { ATG_RULING } from "@/signals/signals";
 import { SEED_WORKSTREAMS } from "@/workstreams/workstreamStore";
@@ -104,9 +105,13 @@ describe("signalPriority", () => {
 });
 
 test("a new signal's card shows its time sensitivity and a one-sentence summary", () => {
-  const [eu] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, new Date("2026-12-01T12:00:00Z"));
-  expect(eu.priority).toEqual({ label: "Act within 2 weeks", color: "error", date: "2026-12-15" });
-  expect(eu.summary).toMatch(/Dec 15/);
+  // The EU dates follow the real today, so read the deadline from the signal and look from 14 days before it.
+  const deadline = EU_AI_ACT.deadlines[0].date;
+  const now = new Date(`${daysFrom(new Date(`${deadline}T00:00:00Z`), -14)}T12:00:00Z`);
+  const [eu] = newSignals(ATTENTION_ITEMS, SEED_WORKSTREAMS, now);
+  expect(eu.priority).toEqual({ label: "Act within 2 weeks", color: "error", date: deadline });
+  const day = new Date(`${deadline}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  expect(eu.summary).toContain(day);
   expect(eu.summary.match(/[.!?](\s|$)/g)).toHaveLength(1);
 });
 

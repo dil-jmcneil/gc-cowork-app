@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Box, Button, Card, CardContent, Checkbox, FormControlLabel, MenuItem, Radio, Stack, TextField, Typography, useTheme } from "@mui/material";
 import { useState, type ReactNode } from "react";
 
 import {
@@ -16,9 +16,12 @@ import { SPACE } from "@/lib/layout";
 
 import { useChatActions } from "./chatActions";
 
+/** The narrowest an A2UI card gets, in px, so fields and option lists stay readable. */
+const A2UI_CARD_MIN_WIDTH = 360;
+
 /**
  * Renders an A2UI surface from the Atlas catalog subset in `@/chat/a2ui`
- * (Column, Row, Card, Text, TextField, Button, ChoiceChips, Select, StatusIndicator) with Atlas components. Fields
+ * (Column, Row, Card, Text, TextField, Button, RadioGroup, CheckBoxGroup, Dropdown, StatusIndicator) with Atlas components. Fields
  * write to the surface's data model; a Button fires its action with the
  * resolved context. Once submitted, the surface shows read-only.
  */
@@ -43,20 +46,26 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
     switch (component.component) {
       case "Column":
         return (
-          <Stack key={key} gap={SPACE.group}>
+          <Stack key={key} gap={SPACE[component.gap ?? "group"]}>
             {component.children.map(render)}
           </Stack>
         );
       case "Row":
+        // Fields share the row's width; buttons keep their own size, left-aligned.
         return (
-          <Stack key={key} direction="row" gap={SPACE.item} sx={{ "& > *": { flex: 1, minWidth: 0 } }}>
+          <Stack key={key} direction="row" alignItems="center" gap={SPACE[component.gap ?? "item"]} sx={{ "& > :not(.MuiButton-root)": { flex: 1, minWidth: 0 } }}>
             {component.children.map(render)}
           </Stack>
         );
       case "Card":
         return (
-          <Card key={key} variant="outlined" sx={{ p: 0 }}>
-            <CardContent sx={{ p: SPACE.block, "&:last-child": { pb: SPACE.block } }}>{render(component.child)}</CardContent>
+          <Card
+            key={key}
+            variant="outlined"
+            // About 70% of the message column, at least 360px for readable fields, but never wider than a narrow column.
+            sx={{ p: 0, width: "70%", minWidth: `min(${A2UI_CARD_MIN_WIDTH}px, 100%)` }}
+          >
+            <CardContent sx={{ p: SPACE.group, "&:last-child": { pb: SPACE.group } }}>{render(component.child)}</CardContent>
           </Card>
         );
       case "Text":
@@ -66,7 +75,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             variant={component.variant ?? "body1"}
             sx={{
               color: component.color === "muted" ? tokens.semantic.color.type.muted.value : undefined,
-              fontWeight: component.variant === "h5" || component.variant === "h6" ? tokens.semantic.fontWeight.emphasis.value : undefined,
+              fontWeight: component.variant === "h5" || component.variant === "h6" || component.weight === "emphasis" ? tokens.semantic.fontWeight.emphasis.value : undefined,
             }}
           >
             {String(resolveValue(component.text, data) ?? "")}
@@ -86,30 +95,43 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             value={value}
             disabled={readOnly}
             error={showError}
-            helperText={showError ? "Enter a valid email address." : undefined}
+            helperText={showError ? (component.validationMessage ?? "Enter a valid email address.") : undefined}
             onChange={(e) => setData((d) => setPath(d, component.value.path, e.target.value))}
             onBlur={() => setTouched((t) => new Set(t).add(component.id))}
             inputProps={{ "aria-label": component.label }}
           />
         );
       }
-      case "ChoiceChips": {
+      case "RadioGroup":
+      case "CheckBoxGroup": {
+        // A list of options, one per row; the picked rows are tinted, like the Atlas selection lists.
+        const multiple = component.component === "CheckBoxGroup";
         const raw = getPath(data, component.value.path);
-        const selected = Array.isArray(raw) ? (raw as string[]) : [];
+        const selected = multiple ? (Array.isArray(raw) ? (raw as string[]) : []) : typeof raw === "string" && raw ? [raw] : [];
+        const pick = (value: string) =>
+          setData((d) => setPath(d, component.value.path, multiple ? toggleOption(selected, value) : value));
         return (
-          <Stack key={key} direction="row" flexWrap="wrap" gap={SPACE.item}>
-            {component.options.map((option) => {
-              const on = selected.includes(option);
+          <Stack key={key} role={multiple ? "group" : "radiogroup"} aria-label={component.label}>
+            {component.label && <Typography variant="body1">{component.label}</Typography>}
+            {component.options.map(({ label, value }) => {
+              const on = selected.includes(value);
+              const Control = multiple ? Checkbox : Radio;
               return (
-                <Chip
-                  key={option}
-                  label={option}
-                  clickable={!readOnly}
-                  aria-pressed={on}
-                  variant={on ? "filled" : "outlined"}
-                  color={on ? "primary" : "default"}
-                  onClick={() => {
-                    if (!readOnly) setData((d) => setPath(d, component.value.path, toggleOption(selected, option)));
+                <FormControlLabel
+                  key={value}
+                  label={<Typography variant="body1">{label}</Typography>}
+                  disabled={readOnly}
+                  control={<Control size="small" checked={on} onChange={() => pick(value)} />}
+                  sx={{
+                    // "&&" outranks Atlas's checkbox label, which zeroes the gap.
+                    "&&": {
+                      m: 0,
+                      py: SPACE.pair,
+                      px: SPACE.pair,
+                      gap: SPACE.item,
+                      borderRadius: 1,
+                      bgcolor: on ? tokens.semantic.color.action.form.hoverHighlight.value : undefined,
+                    },
                   }}
                 />
               );
@@ -117,7 +139,8 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           </Stack>
         );
       }
-      case "Select":
+      case "Dropdown": {
+        const placeholder = component.placeholder ?? "Choose an option";
         return (
           <TextField
             key={key}
@@ -129,14 +152,30 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
             value={String(getPath(data, component.value.path) ?? "")}
             disabled={readOnly}
             onChange={(e) => setData((d) => setPath(d, component.value.path, e.target.value))}
+            slotProps={{
+              htmlInput: { "aria-label": component.label ?? placeholder },
+              select: {
+                displayEmpty: true,
+                // The Atlas dropdown's placeholder, in the input's placeholder color.
+                renderValue: (selected) =>
+                  selected ? (
+                    (component.options.find((o) => o.value === selected)?.label ?? String(selected))
+                  ) : (
+                    <Box component="span" sx={{ color: tokens.component.input.outlined.default.placeholder.color.value }}>
+                      {placeholder}
+                    </Box>
+                  ),
+              },
+            }}
           >
-            {component.options.map((option) => (
-              <MenuItem key={option} value={option}>
-                {option}
+            {component.options.map(({ label, value }) => (
+              <MenuItem key={value} value={value}>
+                {label}
               </MenuItem>
             ))}
           </TextField>
         );
+      }
       case "StatusIndicator":
         return (
           <Stack key={key} direction="row" sx={{ alignSelf: "flex-start" }}>
@@ -149,7 +188,8 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           <Button
             key={key}
             variant={component.variant ?? "contained"}
-            sx={{ alignSelf: "flex-start" }}
+            size="small"
+            sx={{ alignSelf: "flex-start", flex: "none" }}
             disabled={!actions || (component.requireFields && missing.length > 0)}
             onClick={() => {
               if (!component.action || !actions) return;

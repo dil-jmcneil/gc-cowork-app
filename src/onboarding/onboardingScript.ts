@@ -8,7 +8,9 @@ import { draftWorkstreamHref } from "@/workstreams/links";
 import {
   collaboratorCard,
   companyCard,
-  domainCard,
+  DOMAIN_PATTERN,
+  domainEntryCard,
+  domainGuessCard,
   matchCard,
   NOT_SURE,
   questionCard,
@@ -28,7 +30,9 @@ export const ONBOARDING_EVENTS = [
   "answer",
   "skip_question",
   "confirm_regulators",
-  "confirm_domains",
+  "confirm_domain",
+  "wrong_domain",
+  "enter_domain",
   "save_collaborators",
   "skip_collaborators",
   "create_workstream",
@@ -62,23 +66,31 @@ export function welcomeParts(company: Company): CannedReply[] {
   ];
 }
 
-const domainPrompt = (c: Company) => `I'll email people at @${c.domain}. Anyone else?`;
-
+/** The domain step: the guess to confirm, or the question when there's no guess. `lead` plays back what came before. */
 const domainStep = (c: Company, lead?: string): CannedReply =>
-  card(lead ? `${lead}\n\n${domainPrompt(c)}` : domainPrompt(c), domainCard(c));
+  c.domainGuess
+    ? card(lead ?? "", domainGuessCard(c.domainGuess))
+    : card([lead, `I couldn't find ${c.possessive} email domain.`].filter(Boolean).join("\n\n"), domainEntryCard(c));
 
-/** Trimmed, lower-case, without a leading "@"; blanks and the company's own domain dropped. */
-export function normalizeDomains(input: unknown, own: string): string[] {
-  const raw = Array.isArray(input) ? input.map(String) : typeof input === "string" ? [input] : [];
-  const domains = raw
-    .flatMap((entry) => entry.split(","))
-    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
-    .filter((d) => d && d !== own.toLowerCase());
-  return [...new Set(domains)];
+/** Trimmed, lower-case, without a leading "@"; undefined unless it looks like a domain. */
+export function normalizeDomain(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined;
+  const value = input.trim();
+  return new RegExp(DOMAIN_PATTERN).test(value) ? value.toLowerCase().replace(/^@/, "") : undefined;
 }
+
+const collaboratorStep = (lead: string): CannedReply =>
+  card(`${lead}\n\nWant to add a few people you work with often? I'll suggest them as owners.`, collaboratorCard());
 
 const list = (items: string[]) =>
   items.length <= 2 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/** "IT Services" reads "IT services": each word lower-case unless it carries an acronym. */
+const lowerKeepingAcronyms = (s: string) =>
+  s
+    .split(" ")
+    .map((w) => (/[A-Z]{2,}/.test(w) ? w : w.toLowerCase()))
+    .join(" ");
 
 /** The answers in one line, or the "less information" line when nothing was answered. */
 export function playBack(c: Company, a: PrivateAnswers): string {
@@ -86,7 +98,7 @@ export function playBack(c: Company, a: PrivateAnswers): string {
   // Regulators go last: their own "and" reads cleanly only at the end of the list.
   const facts = [
     a.regions && (a.regions === "Global" ? "works globally" : `works in the ${a.regions.replace("US only", "US")}`),
-    a.industry && (a.industry === "Other" ? undefined : `is in ${a.industry.toLowerCase()}`),
+    a.industry && `is in ${lowerKeepingAcronyms(a.industry)}`,
     a.employees && `has ${a.employees.replace("Under", "under")} employees`,
     regulators.length ? `deals with ${list(regulators)}` : undefined,
   ].filter((f): f is string => !!f);
@@ -155,14 +167,17 @@ export function onboardingStep(event: A2uiActionEvent, now: Date): OnboardingSte
       store.setAnswers({ ...store.answers, regulators });
       return { userText: regulators.length ? regulators.join(", ") : "None of these", reply: afterQuestion(3, c) };
     }
-    case "confirm_domains": {
-      const domains = normalizeDomains(ctx.domains, c.domain);
-      store.setExtraDomains(domains);
-      const lead = domains.length ? `Got it. I'll treat ${list(domains)} as ${c.name} too.\n\n` : "";
-      return {
-        userText: domains.length ? `Add ${domains.join(", ")}` : `Just @${c.domain}`,
-        reply: card(`${lead}Want to add a few people you work with often? I'll suggest them as owners.`, collaboratorCard()),
-      };
+    case "confirm_domain":
+      if (!c.domainGuess) return undefined;
+      store.setDomain(c.domainGuess);
+      return { userText: "Yes, that's it", reply: collaboratorStep(`Got it. I'll email people at @${c.domainGuess}.`) };
+    case "wrong_domain":
+      return { userText: "No", reply: card("", domainEntryCard(c)) };
+    case "enter_domain": {
+      const domain = normalizeDomain(ctx.domain);
+      if (!domain) return undefined;
+      store.setDomain(domain);
+      return { userText: `@${domain}`, reply: collaboratorStep(`Got it. I'll email people at @${domain}.`) };
     }
     case "save_collaborators": {
       const rows = Array.isArray(ctx.rows) ? (ctx.rows as Partial<Collaborator>[]) : [];

@@ -11,7 +11,10 @@ export type Company = {
   hq: string;
   sector: string;
   products: string[];
+  /** The domain the story's people use (the demo cast's email). */
   domain: string;
+  /** Onboarding's guess at the email domain, for the GC to confirm. None when there's nothing to go on. */
+  domainGuess?: string;
   logo: string;
   /** How the company falls under the EU AI Act's transparency rules. */
   ai: { role: "provider" | "deployer"; article: string; use: string };
@@ -29,6 +32,7 @@ export const COMPANIES: Record<CompanyId, Company> = {
     sector: "Education technology",
     products: ["Coursera Plus", "Coursera for Business", "Online degrees"],
     domain: "coursera.org",
+    domainGuess: "coursera.org",
     logo: "/company-coursera.svg",
     ai: {
       role: "provider",
