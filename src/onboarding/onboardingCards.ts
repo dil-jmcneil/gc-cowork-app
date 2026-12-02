@@ -178,7 +178,7 @@ export function collaboratorCard(): A2uiSurface {
     rows.push({ id: `row-${i}`, component: "Row", children: [`name-${i}`, `email-${i}`, `role-${i}`] });
     fields.push(
       { id: `name-${i}`, component: "TextField", label: "Name", value: at("name") },
-      { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), placeholder: "name@company.com", validationRegexp: EMAIL_PATTERN },
+      { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), validationRegexp: EMAIL_PATTERN },
       { id: `role-${i}`, component: "Select", label: "What they handle", value: at("role"), options: COLLABORATOR_ROLES },
     );
   }

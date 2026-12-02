@@ -16,6 +16,9 @@ import { SPACE } from "@/lib/layout";
 
 import { useChatActions } from "./chatActions";
 
+/** The narrowest an A2UI card gets, in px, so fields and option lists stay readable. */
+const A2UI_CARD_MIN_WIDTH = 360;
+
 /**
  * Renders an A2UI surface from the Atlas catalog subset in `@/chat/a2ui`
  * (Column, Row, Card, Text, TextField, Button, ChoicePicker, Select, StatusIndicator) with Atlas components. Fields
@@ -56,7 +59,12 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
         );
       case "Card":
         return (
-          <Card key={key} variant="outlined" sx={{ p: 0 }}>
+          <Card
+            key={key}
+            variant="outlined"
+            // About half the message column, at least 360px for readable fields, but never wider than a narrow column.
+            sx={{ p: 0, width: "50%", minWidth: `min(${A2UI_CARD_MIN_WIDTH}px, 100%)` }}
+          >
             <CardContent sx={{ p: SPACE.group, "&:last-child": { pb: SPACE.group } }}>{render(component.child)}</CardContent>
           </Card>
         );
