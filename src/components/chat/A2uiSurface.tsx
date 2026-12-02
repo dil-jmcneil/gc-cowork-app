@@ -21,7 +21,7 @@ const A2UI_CARD_MIN_WIDTH = 360;
 
 /**
  * Renders an A2UI surface from the Atlas catalog subset in `@/chat/a2ui`
- * (Column, Row, Card, Text, TextField, Button, ChoicePicker, Select, StatusIndicator) with Atlas components. Fields
+ * (Column, Row, Card, Text, TextField, Button, RadioGroup, CheckBoxGroup, Dropdown, StatusIndicator) with Atlas components. Fields
  * write to the surface's data model; a Button fires its action with the
  * resolved context. Once submitted, the surface shows read-only.
  */
@@ -102,24 +102,26 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           />
         );
       }
-      case "ChoicePicker": {
+      case "RadioGroup":
+      case "CheckBoxGroup": {
         // A list of options, one per row; the picked rows are tinted, like the Atlas selection lists.
-        const multiple = component.variant === "multipleSelection";
+        const multiple = component.component === "CheckBoxGroup";
         const raw = getPath(data, component.value.path);
         const selected = multiple ? (Array.isArray(raw) ? (raw as string[]) : []) : typeof raw === "string" && raw ? [raw] : [];
-        const pick = (option: string) =>
-          setData((d) => setPath(d, component.value.path, multiple ? toggleOption(selected, option) : option));
+        const pick = (value: string) =>
+          setData((d) => setPath(d, component.value.path, multiple ? toggleOption(selected, value) : value));
         return (
-          <Stack key={key} role={multiple ? "group" : "radiogroup"}>
-            {component.options.map((option) => {
-              const on = selected.includes(option);
+          <Stack key={key} role={multiple ? "group" : "radiogroup"} aria-label={component.label}>
+            {component.label && <Typography variant="body1">{component.label}</Typography>}
+            {component.options.map(({ label, value }) => {
+              const on = selected.includes(value);
               const Control = multiple ? Checkbox : Radio;
               return (
                 <FormControlLabel
-                  key={option}
-                  label={<Typography variant="body1">{option}</Typography>}
+                  key={value}
+                  label={<Typography variant="body1">{label}</Typography>}
                   disabled={readOnly}
-                  control={<Control size="small" checked={on} onChange={() => pick(option)} />}
+                  control={<Control size="small" checked={on} onChange={() => pick(value)} />}
                   sx={{
                     // "&&" outranks Atlas's checkbox label, which zeroes the gap.
                     "&&": {
@@ -137,7 +139,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           </Stack>
         );
       }
-      case "Select": {
+      case "Dropdown": {
         const placeholder = component.placeholder ?? "Choose an option";
         return (
           <TextField
@@ -157,7 +159,7 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
                 // The Atlas dropdown's placeholder, in the input's placeholder color.
                 renderValue: (selected) =>
                   selected ? (
-                    String(selected)
+                    (component.options.find((o) => o.value === selected)?.label ?? String(selected))
                   ) : (
                     <Box component="span" sx={{ color: tokens.component.input.outlined.default.placeholder.color.value }}>
                       {placeholder}
@@ -166,9 +168,9 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
               },
             }}
           >
-            {component.options.map((option) => (
-              <MenuItem key={option} value={option}>
-                {option}
+            {component.options.map(({ label, value }) => (
+              <MenuItem key={value} value={value}>
+                {label}
               </MenuItem>
             ))}
           </TextField>

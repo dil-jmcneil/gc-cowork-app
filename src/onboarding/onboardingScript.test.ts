@@ -52,12 +52,12 @@ function buttons(surface: A2uiSurface) {
 }
 
 function picker(surface: A2uiSurface) {
-  const found = surface.components.find((c) => c.component === "ChoicePicker");
-  return found?.component === "ChoicePicker" ? found : undefined;
+  const found = surface.components.find((c) => c.component === "RadioGroup" || c.component === "CheckBoxGroup");
+  return found?.component === "RadioGroup" || found?.component === "CheckBoxGroup" ? found : undefined;
 }
 
 function chipOptions(surface: A2uiSurface): string[] {
-  return picker(surface)?.options ?? [];
+  return picker(surface)?.options.map((o) => o.label) ?? [];
 }
 
 describe("public path (Coursera)", () => {
@@ -105,7 +105,7 @@ describe("public path (Coursera)", () => {
     expect(textOf(notQuite?.reply)).toBe("What's the right name?");
     const matches = expectCard(notQuite?.reply, "matches-");
     expect(chipOptions(matches)).toEqual(["Coursera, Inc.", "Coursera Global Ltd", "Coursera Ventures"]);
-    expect(picker(matches)?.variant).toBe("mutuallyExclusive");
+    expect(picker(matches)?.component).toBe("RadioGroup");
     expect(buttons(matches).map((b) => b.label)).toEqual(["Continue"]);
     const picked = s.onboardingStep(ev("pick_match", { name: "Coursera Ventures" }), NOW);
     expect(picked?.userText).toBe("Coursera Ventures");
@@ -148,16 +148,16 @@ describe("private path (Vox Media)", () => {
     expect(q1?.userText).toBe("Answer 4 questions");
     const card1 = expectCard(q1?.reply, "question-1-");
     expect(chipOptions(card1)).toEqual(["US only", "US and EU", "US, EU and UK", "Global"]);
-    expect(picker(card1)?.variant).toBe("mutuallyExclusive");
+    expect(picker(card1)?.component).toBe("RadioGroup");
     expect(buttons(card1).map((b) => b.label)).toEqual(["Continue", "Skip"]);
 
     const q2 = s.onboardingStep(ev("answer", { question: "1", value: "US and EU" }), NOW);
     expect(q2?.userText).toBe("US and EU");
     const card2 = expectCard(q2?.reply, "question-2-");
-    const dropdown = card2.components.find((c) => c.component === "Select");
-    expect(dropdown?.component === "Select" && dropdown.options).toHaveLength(74);
+    const dropdown = card2.components.find((c) => c.component === "Dropdown");
+    expect(dropdown?.component === "Dropdown" && dropdown.options).toHaveLength(74);
     expect(dropdown).toMatchObject({ required: true, placeholder: "Choose an industry" });
-    expect(dropdown?.component === "Select" && dropdown.options).toContain("Media");
+    expect(dropdown?.component === "Dropdown" && dropdown.options).toContainEqual({ label: "Media", value: "Media" });
     expect(picker(card2)).toBeUndefined();
     expect(buttons(card2).map((b) => b.label)).toEqual(["Continue", "Skip"]);
     expect(buttons(card2)[0].requireFields).toBe(true);
@@ -165,7 +165,7 @@ describe("private path (Vox Media)", () => {
     const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media" }), NOW);
     const card3 = expectCard(q3?.reply, "question-3-");
     expect(chipOptions(card3)).toEqual(["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", "Not sure"]);
-    expect(picker(card3)?.variant).toBe("multipleSelection");
+    expect(picker(card3)?.component).toBe("CheckBoxGroup");
     expect(buttons(card3).map((b) => b.label)).toEqual(["Continue", "Skip"]);
     expect(JSON.stringify(card3)).toContain("Which regulators does Vox Media deal with? Pick any.");
 
@@ -279,11 +279,11 @@ describe("private path (Vox Media)", () => {
     const s = await load("vox");
     const card = s.collaboratorCard();
     expect(card.surfaceId.startsWith("collaborators-")).toBe(true);
-    const selects = card.components.filter((c) => c.component === "Select");
+    const selects = card.components.filter((c) => c.component === "Dropdown");
     expect(selects).toHaveLength(3);
     expect(selects[0]).toMatchObject({
       label: "What they handle",
-      options: ["Privacy", "Product", "Engineering", "Board and governance", "Finance", "Other"],
+      options: ["Privacy", "Product", "Engineering", "Board and governance", "Finance", "Other"].map((r) => ({ label: r, value: r })),
     });
     expect(card.components.filter((c) => c.component === "TextField")).toHaveLength(6);
     expect(buttons(card).map((b) => b.label)).toEqual(["Done", "Skip"]);

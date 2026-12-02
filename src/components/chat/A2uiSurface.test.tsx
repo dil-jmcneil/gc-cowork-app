@@ -14,13 +14,13 @@ const surface: Surface = {
   root: "root",
   components: [
     { id: "root", component: "Column", children: ["regs", "size", "pick", "badge", "go"] },
-    { id: "regs", component: "ChoicePicker", variant: "multipleSelection", value: { path: "/regs" }, options: ["SEC", "GDPR"] },
-    { id: "size", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/size" }, options: ["Small", "Large"], required: true },
-    { id: "pick", component: "Select", label: "What they handle", value: { path: "/h" }, options: ["Contracts", "Privacy"] },
+    { id: "regs", component: "CheckBoxGroup", value: { path: "/regs" }, options: [{ label: "SEC", value: "sec" }, { label: "GDPR", value: "gdpr" }] },
+    { id: "size", component: "RadioGroup", value: { path: "/size" }, options: [{ label: "Small", value: "s" }, { label: "Large", value: "l" }], required: true },
+    { id: "pick", component: "Dropdown", label: "What they handle", value: { path: "/h" }, options: [{ label: "Contracts", value: "contracts" }, { label: "Privacy", value: "privacy" }] },
     { id: "badge", component: "StatusIndicator", label: "Act this week", color: "error" },
     { id: "go", component: "Button", label: "Continue", requireFields: true, action: { event: { name: "go" } } },
   ],
-  dataModel: { regs: ["SEC"], size: "", h: "" },
+  dataModel: { regs: ["sec"], size: "", h: "" },
 };
 
 function mount(s: Surface) {
@@ -42,7 +42,7 @@ function mount(s: Surface) {
 const input = (host: HTMLElement, name: string) =>
   [...host.querySelectorAll<HTMLLabelElement>("label")].find((l) => l.textContent === name)!.querySelector("input")!;
 
-test("a multiple-selection picker shows checkboxes that toggle", () => {
+test("a CheckBoxGroup shows checkboxes that toggle, by value", () => {
   const host = mount(surface);
   expect(input(host, "SEC").type).toBe("checkbox");
   expect(input(host, "SEC").checked).toBe(true);
@@ -53,7 +53,7 @@ test("a multiple-selection picker shows checkboxes that toggle", () => {
   expect(input(host, "SEC").checked).toBe(false);
 });
 
-test("a mutually exclusive picker shows radios and picks one", () => {
+test("a RadioGroup shows radios and picks one", () => {
   const host = mount(surface);
   expect(input(host, "Small").type).toBe("radio");
   act(() => input(host, "Small").click());
@@ -62,7 +62,7 @@ test("a mutually exclusive picker shows radios and picks one", () => {
   expect(input(host, "Large").checked).toBe(true);
 });
 
-test("a required picker keeps Continue disabled until something is picked", () => {
+test("a required RadioGroup keeps Continue disabled until something is picked", () => {
   const host = mount(surface);
   const button = () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Continue")!;
   expect(button().disabled).toBe(true);
@@ -70,7 +70,7 @@ test("a required picker keeps Continue disabled until something is picked", () =
   expect(button().disabled).toBe(false);
 });
 
-test("select shows its options and the status indicator its label", () => {
+test("a Dropdown shows its option labels and the status indicator its label", () => {
   const host = mount(surface);
   expect(host.textContent).toContain("Act this week");
   const combo = host.querySelector<HTMLElement>('[role="combobox"]')!;
@@ -81,7 +81,7 @@ test("select shows its options and the status indicator its label", () => {
   expect(options).toEqual(["Contracts", "Privacy"]);
 });
 
-test("a submitted surface renders the picker read-only", () => {
+test("a submitted surface renders the checkboxes read-only", () => {
   const host = mount({ ...surface, submitted: true });
   expect(input(host, "GDPR").disabled).toBe(true);
   expect(input(host, "SEC").checked).toBe(true);

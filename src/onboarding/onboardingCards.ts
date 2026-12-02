@@ -1,4 +1,4 @@
-import type { A2uiComponent, A2uiSurface } from "@/chat/a2ui";
+import { optionsOf, type A2uiComponent, type A2uiSurface } from "@/chat/a2ui";
 import type { Company } from "@/company/company";
 import { ATTENTION_ITEMS } from "@/home/attentionItems";
 import { signalPriority } from "@/home/attentionRows";
@@ -83,7 +83,7 @@ export function companyCard(c: Company): A2uiSurface {
 export function matchCard(c: Company): A2uiSurface {
   const names = [c.legalName, `${c.name} Global Ltd`, `${c.name} Ventures`];
   return cardSurface("matches", [
-    { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/name" }, options: names, required: true },
+    { id: "options", component: "RadioGroup", value: { path: "/name" }, options: optionsOf(names), required: true },
     {
       id: "continue",
       component: "Button",
@@ -154,10 +154,10 @@ export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnsw
   ];
   const picker: A2uiComponent =
     n === 3
-      ? { id: "options", component: "ChoicePicker", variant: "multipleSelection", value: { path: "/value" }, options: regulatorOptions(answers) }
+      ? { id: "options", component: "CheckBoxGroup", value: { path: "/value" }, options: optionsOf(regulatorOptions(answers)) }
       : n === 2
-        ? { id: "options", component: "Select", value: { path: "/value" }, options: QUESTION_OPTIONS[2], placeholder: "Choose an industry", required: true }
-        : { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/value" }, options: [...QUESTION_OPTIONS[n]], required: true };
+        ? { id: "options", component: "Dropdown", value: { path: "/value" }, options: optionsOf(QUESTION_OPTIONS[2]), placeholder: "Choose an industry", required: true }
+        : { id: "options", component: "RadioGroup", value: { path: "/value" }, options: optionsOf(QUESTION_OPTIONS[n]), required: true };
   return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
 }
 
@@ -211,7 +211,7 @@ export function collaboratorCard(): A2uiSurface {
     fields.push(
       { id: `name-${i}`, component: "TextField", label: "Name", value: at("name") },
       { id: `email-${i}`, component: "TextField", label: "Email", value: at("email"), validationRegexp: EMAIL_PATTERN },
-      { id: `role-${i}`, component: "Select", label: "What they handle", value: at("role"), options: COLLABORATOR_ROLES },
+      { id: `role-${i}`, component: "Dropdown", label: "What they handle", value: at("role"), options: optionsOf(COLLABORATOR_ROLES) },
     );
   }
   return cardSurface("collaborators", [

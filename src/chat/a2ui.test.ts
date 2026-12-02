@@ -57,17 +57,17 @@ describe("catalog additions", () => {
     expect(toggleOption(["SEC"], "GDPR")).toEqual(["SEC", "GDPR"]);
   });
 
-  test("a required Select with no value is missing", () => {
+  test("a required Dropdown with no value is missing", () => {
     const withSelect: A2uiSurface = {
       surfaceId: "s",
       root: "root",
       components: [
         { id: "root", component: "Column", children: ["pick"] },
-        { id: "pick", component: "Select", label: "Handles", value: { path: "/h" }, options: ["A", "B"], required: true },
+        { id: "pick", component: "Dropdown", label: "Handles", value: { path: "/h" }, options: [{ label: "A", value: "a" }, { label: "B", value: "b" }], required: true },
       ],
       dataModel: { h: "" },
     };
     expect(missingRequired(withSelect, withSelect.dataModel)).toEqual(["pick"]);
-    expect(missingRequired(withSelect, { h: "A" })).toEqual([]);
+    expect(missingRequired(withSelect, { h: "a" })).toEqual([]);
   });
 });
