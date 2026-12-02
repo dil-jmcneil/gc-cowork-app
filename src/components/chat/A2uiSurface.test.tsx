@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import type { A2uiSurface as Surface } from "@/chat/a2ui";
 
 import { A2uiSurface } from "./A2uiSurface";
+import { ChatActionsContext } from "./chatActions";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -12,12 +13,14 @@ const surface: Surface = {
   surfaceId: "s",
   root: "root",
   components: [
-    { id: "root", component: "Column", children: ["chips", "pick", "badge"] },
-    { id: "chips", component: "ChoiceChips", value: { path: "/regs" }, options: ["SEC", "GDPR"] },
+    { id: "root", component: "Column", children: ["regs", "size", "pick", "badge", "go"] },
+    { id: "regs", component: "ChoicePicker", variant: "multipleSelection", value: { path: "/regs" }, options: ["SEC", "GDPR"] },
+    { id: "size", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/size" }, options: ["Small", "Large"], required: true },
     { id: "pick", component: "Select", label: "What they handle", value: { path: "/h" }, options: ["Contracts", "Privacy"] },
     { id: "badge", component: "StatusIndicator", label: "Act this week", color: "error" },
+    { id: "go", component: "Button", label: "Continue", requireFields: true, action: { event: { name: "go" } } },
   ],
-  dataModel: { regs: ["SEC"], h: "" },
+  dataModel: { regs: ["SEC"], size: "", h: "" },
 };
 
 function mount(s: Surface) {
@@ -27,23 +30,44 @@ function mount(s: Surface) {
   act(() => {
     root.render(
       <AtlasThemeProvider tokenMode="atlas-light">
-        <A2uiSurface surface={s} messageId="m" />
+        <ChatActionsContext.Provider value={{ send: () => {}, submitSurface: () => {} }}>
+          <A2uiSurface surface={s} messageId="m" />
+        </ChatActionsContext.Provider>
       </AtlasThemeProvider>,
     );
   });
   return host;
 }
 
-test("chips show pressed state and toggle on click", () => {
+const input = (host: HTMLElement, name: string) =>
+  [...host.querySelectorAll<HTMLLabelElement>("label")].find((l) => l.textContent === name)!.querySelector("input")!;
+
+test("a multiple-selection picker shows checkboxes that toggle", () => {
   const host = mount(surface);
-  const chip = (name: string) =>
-    [...host.querySelectorAll<HTMLElement>("[aria-pressed]")].find((el) => el.textContent === name)!;
-  expect(chip("SEC").getAttribute("aria-pressed")).toBe("true");
-  expect(chip("GDPR").getAttribute("aria-pressed")).toBe("false");
-  act(() => chip("GDPR").click());
-  expect(chip("GDPR").getAttribute("aria-pressed")).toBe("true");
-  act(() => chip("SEC").click());
-  expect(chip("SEC").getAttribute("aria-pressed")).toBe("false");
+  expect(input(host, "SEC").type).toBe("checkbox");
+  expect(input(host, "SEC").checked).toBe(true);
+  expect(input(host, "GDPR").checked).toBe(false);
+  act(() => input(host, "GDPR").click());
+  expect(input(host, "GDPR").checked).toBe(true);
+  act(() => input(host, "SEC").click());
+  expect(input(host, "SEC").checked).toBe(false);
+});
+
+test("a mutually exclusive picker shows radios and picks one", () => {
+  const host = mount(surface);
+  expect(input(host, "Small").type).toBe("radio");
+  act(() => input(host, "Small").click());
+  act(() => input(host, "Large").click());
+  expect(input(host, "Small").checked).toBe(false);
+  expect(input(host, "Large").checked).toBe(true);
+});
+
+test("a required picker keeps Continue disabled until something is picked", () => {
+  const host = mount(surface);
+  const button = () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Continue")!;
+  expect(button().disabled).toBe(true);
+  act(() => input(host, "Small").click());
+  expect(button().disabled).toBe(false);
 });
 
 test("select shows its options and the status indicator its label", () => {
@@ -57,10 +81,8 @@ test("select shows its options and the status indicator its label", () => {
   expect(options).toEqual(["Contracts", "Privacy"]);
 });
 
-test("a submitted surface renders chips read-only", () => {
+test("a submitted surface renders the picker read-only", () => {
   const host = mount({ ...surface, submitted: true });
-  const chips = [...host.querySelectorAll<HTMLElement>("[aria-pressed]")];
-  expect(chips.length).toBe(2);
-  act(() => chips[1].click());
-  expect(chips[1].getAttribute("aria-pressed")).toBe("false");
+  expect(input(host, "GDPR").disabled).toBe(true);
+  expect(input(host, "SEC").checked).toBe(true);
 });

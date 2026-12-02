@@ -40,10 +40,13 @@ export type A2uiComponent =
     }
   | {
       id: string;
-      component: "ChoiceChips";
-      /** Bound to a `string[]` of the selected options. */
+      component: "ChoicePicker";
+      /** Radios bound to a string, or checkboxes bound to a `string[]`. */
+      variant: "mutuallyExclusive" | "multipleSelection";
       value: A2uiBinding;
       options: string[];
+      /** Something must be picked before a `requireFields` button enables. */
+      required?: boolean;
     }
   | {
       id: string;
@@ -111,13 +114,17 @@ export function toggleOption(list: string[], option: string): string[] {
   return list.includes(option) ? list.filter((o) => o !== option) : [...list, option];
 }
 
-/** Ids of required fields that are blank or don't match their pattern. */
+type RequirableField = Extract<A2uiComponent, { component: "TextField" | "Select" | "ChoicePicker" }>;
+
+/** Ids of required fields that are blank, unpicked, or don't match their pattern. */
 export function missingRequired(surface: A2uiSurface, data: unknown): string[] {
   return surface.components
-    .filter((c): c is Extract<A2uiComponent, { component: "TextField" | "Select" }> => c.component === "TextField" || c.component === "Select")
+    .filter((c): c is RequirableField => c.component === "TextField" || c.component === "Select" || c.component === "ChoicePicker")
     .filter((field) => {
       if (!field.required) return false;
-      const value = String(getPath(data, field.value.path) ?? "").trim();
+      const raw = getPath(data, field.value.path);
+      if (Array.isArray(raw)) return raw.length === 0;
+      const value = String(raw ?? "").trim();
       if (!value) return true;
       return field.component === "TextField" && field.validationRegexp ? !new RegExp(field.validationRegexp).test(value) : false;
     })

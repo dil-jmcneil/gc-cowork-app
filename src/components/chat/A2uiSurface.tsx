@@ -1,4 +1,4 @@
-import { Button, Card, CardContent, Chip, MenuItem, Stack, TextField, Typography, useTheme } from "@mui/material";
+import { Button, Card, CardContent, Checkbox, FormControlLabel, MenuItem, Radio, Stack, TextField, Typography, useTheme } from "@mui/material";
 import { useState, type ReactNode } from "react";
 
 import {
@@ -18,7 +18,7 @@ import { useChatActions } from "./chatActions";
 
 /**
  * Renders an A2UI surface from the Atlas catalog subset in `@/chat/a2ui`
- * (Column, Row, Card, Text, TextField, Button, ChoiceChips, Select, StatusIndicator) with Atlas components. Fields
+ * (Column, Row, Card, Text, TextField, Button, ChoicePicker, Select, StatusIndicator) with Atlas components. Fields
  * write to the surface's data model; a Button fires its action with the
  * resolved context. Once submitted, the surface shows read-only.
  */
@@ -48,8 +48,9 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           </Stack>
         );
       case "Row":
+        // Fields share the row's width; buttons keep their own size, left-aligned.
         return (
-          <Stack key={key} direction="row" gap={SPACE.item} sx={{ "& > *": { flex: 1, minWidth: 0 } }}>
+          <Stack key={key} direction="row" alignItems="center" gap={SPACE.item} sx={{ "& > :not(.MuiButton-root)": { flex: 1, minWidth: 0 } }}>
             {component.children.map(render)}
           </Stack>
         );
@@ -93,23 +94,34 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           />
         );
       }
-      case "ChoiceChips": {
+      case "ChoicePicker": {
+        // A list of options, one per row; the picked rows are tinted, like the Atlas selection lists.
+        const multiple = component.variant === "multipleSelection";
         const raw = getPath(data, component.value.path);
-        const selected = Array.isArray(raw) ? (raw as string[]) : [];
+        const selected = multiple ? (Array.isArray(raw) ? (raw as string[]) : []) : typeof raw === "string" && raw ? [raw] : [];
+        const pick = (option: string) =>
+          setData((d) => setPath(d, component.value.path, multiple ? toggleOption(selected, option) : option));
         return (
-          <Stack key={key} direction="row" flexWrap="wrap" gap={SPACE.item}>
+          <Stack key={key} role={multiple ? "group" : "radiogroup"}>
             {component.options.map((option) => {
               const on = selected.includes(option);
+              const Control = multiple ? Checkbox : Radio;
               return (
-                <Chip
+                <FormControlLabel
                   key={option}
-                  label={option}
-                  clickable={!readOnly}
-                  aria-pressed={on}
-                  variant={on ? "filled" : "outlined"}
-                  color={on ? "primary" : "default"}
-                  onClick={() => {
-                    if (!readOnly) setData((d) => setPath(d, component.value.path, toggleOption(selected, option)));
+                  label={<Typography variant="body1">{option}</Typography>}
+                  disabled={readOnly}
+                  control={<Control size="small" checked={on} onChange={() => pick(option)} />}
+                  sx={{
+                    // "&&" outranks Atlas's checkbox label, which zeroes the gap.
+                    "&&": {
+                      m: 0,
+                      py: SPACE.pair,
+                      px: SPACE.pair,
+                      gap: SPACE.item,
+                      borderRadius: 1,
+                      bgcolor: on ? tokens.semantic.color.action.form.hoverHighlight.value : undefined,
+                    },
                   }}
                 />
               );
@@ -149,7 +161,8 @@ export function A2uiSurface({ surface, messageId }: { surface: Surface; messageI
           <Button
             key={key}
             variant={component.variant ?? "contained"}
-            sx={{ alignSelf: "flex-start" }}
+            size="small"
+            sx={{ alignSelf: "flex-start", flex: "none" }}
             disabled={!actions || (component.requireFields && missing.length > 0)}
             onClick={() => {
               if (!component.action || !actions) return;

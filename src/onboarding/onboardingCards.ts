@@ -68,16 +68,19 @@ export function companyCard(c: Company): A2uiSurface {
   ]);
 }
 
-/** Close matches after "Not quite". Any of them carries on with the company's data. */
+/** Close matches after "Not quite", as a radio list. Any of them carries on with the company's data. */
 export function matchCard(c: Company): A2uiSurface {
   const names = [c.legalName, `${c.name} Global Ltd`, `${c.name} Ventures`];
-  return cardSurface("matches", [{ id: "options", component: "Row", children: names.map((_, i) => `match-${i}`) }], {}, names.map((name, i) => ({
-    id: `match-${i}`,
-    component: "Button" as const,
-    label: name,
-    variant: "outlined" as const,
-    action: { event: { name: "pick_match", context: { name } } },
-  })));
+  return cardSurface("matches", [
+    { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/name" }, options: names, required: true },
+    {
+      id: "continue",
+      component: "Button",
+      label: "Continue",
+      requireFields: true,
+      action: { event: { name: "pick_match", context: { name: { path: "/name" } } } },
+    },
+  ], { name: "" });
 }
 
 /** Private path: the offer to answer four questions. */
@@ -116,55 +119,41 @@ function questionText(n: QuestionNumber, c: Company): string {
   }
 }
 
-/** One question: "Question N of 4", the question, its options and its own Skip. */
+/** One question: "Question N of 4", the question, its options as a radio list (checkboxes for 3), then Continue and Skip. */
 export function questionCard(n: QuestionNumber, c: Company, answers: PrivateAnswers): A2uiSurface {
   const question = String(n);
-  const skip: A2uiComponent = {
-    id: "skip",
-    component: "Button",
-    label: "Skip",
-    variant: "text",
-    action: { event: { name: "skip_question", context: { question } } },
-  };
   const head = [text("step", `Question ${n} of 4`, "textMd", true), text("question", questionText(n, c), "h6")];
-  if (n === 3) {
-    return cardSurface(`question-${n}`, [
-      ...head,
-      { id: "chips", component: "ChoiceChips", value: { path: "/regulators" }, options: regulatorOptions(answers) },
-      { id: "actions", component: "Row", children: ["confirm", "skip"] },
-    ], { regulators: [] }, [
-      {
-        id: "confirm",
-        component: "Button",
-        label: "Confirm",
-        action: { event: { name: "confirm_regulators", context: { regulators: { path: "/regulators" } } } },
-      },
-      skip,
-    ]);
-  }
-  const options = QUESTION_OPTIONS[n];
-  return cardSurface(`question-${n}`, [
-    ...head,
-    { id: "options", component: "Row", children: options.map((_, i) => `option-${i}`) },
-    { id: "skip-row", component: "Row", children: ["skip"] },
-  ], {}, [
-    ...options.map((value, i) => ({
-      id: `option-${i}`,
-      component: "Button" as const,
-      label: value,
-      variant: "outlined" as const,
-      action: { event: { name: "answer", context: { question, value } } },
-    })),
-    skip,
-  ]);
+  const actions: A2uiComponent[] = [
+    { id: "actions", component: "Row", children: ["continue", "skip"] },
+    n === 3
+      ? {
+          id: "continue",
+          component: "Button",
+          label: "Continue",
+          action: { event: { name: "confirm_regulators", context: { regulators: { path: "/value" } } } },
+        }
+      : {
+          id: "continue",
+          component: "Button",
+          label: "Continue",
+          requireFields: true,
+          action: { event: { name: "answer", context: { question, value: { path: "/value" } } } },
+        },
+    { id: "skip", component: "Button", label: "Skip", variant: "text", action: { event: { name: "skip_question", context: { question } } } },
+  ];
+  const picker: A2uiComponent =
+    n === 3
+      ? { id: "options", component: "ChoicePicker", variant: "multipleSelection", value: { path: "/value" }, options: regulatorOptions(answers) }
+      : { id: "options", component: "ChoicePicker", variant: "mutuallyExclusive", value: { path: "/value" }, options: [...QUESTION_OPTIONS[n]], required: true };
+  return cardSurface(`question-${n}`, [...head, picker, actions[0]], { value: n === 3 ? [] : "" }, actions.slice(1));
 }
 
-/** The company's email domain, a field for more, and Confirm. */
+/** The company's email domain, a field for more, and Continue. */
 export function domainCard(c: Company): A2uiSurface {
   return cardSurface("domains", [
     text("domain", `@${c.domain}`, "h6"),
     { id: "extra", component: "TextField", label: "Add a domain", value: { path: "/extra" }, placeholder: "example.com" },
-    { id: "confirm", component: "Button", label: "Confirm", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
+    { id: "confirm", component: "Button", label: "Continue", action: { event: { name: "confirm_domains", context: { domains: { path: "/extra" } } } } },
   ], { extra: "" });
 }
 

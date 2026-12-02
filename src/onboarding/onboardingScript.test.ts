@@ -51,9 +51,13 @@ function buttons(surface: A2uiSurface) {
   return surface.components.filter((c): c is Extract<A2uiComponent, { component: "Button" }> => c.component === "Button");
 }
 
+function picker(surface: A2uiSurface) {
+  const found = surface.components.find((c) => c.component === "ChoicePicker");
+  return found?.component === "ChoicePicker" ? found : undefined;
+}
+
 function chipOptions(surface: A2uiSurface): string[] {
-  const chips = surface.components.find((c) => c.component === "ChoiceChips");
-  return chips?.component === "ChoiceChips" ? chips.options : [];
+  return picker(surface)?.options ?? [];
 }
 
 describe("public path (Coursera)", () => {
@@ -95,7 +99,9 @@ describe("public path (Coursera)", () => {
     const notQuite = s.onboardingStep(ev("not_quite"), NOW);
     expect(textOf(notQuite?.reply)).toBe("What's the right name?");
     const matches = expectCard(notQuite?.reply, "matches-");
-    expect(buttons(matches).map((b) => b.label)).toEqual(["Coursera, Inc.", "Coursera Global Ltd", "Coursera Ventures"]);
+    expect(chipOptions(matches)).toEqual(["Coursera, Inc.", "Coursera Global Ltd", "Coursera Ventures"]);
+    expect(picker(matches)?.variant).toBe("mutuallyExclusive");
+    expect(buttons(matches).map((b) => b.label)).toEqual(["Continue"]);
     const picked = s.onboardingStep(ev("pick_match", { name: "Coursera Ventures" }), NOW);
     expect(picked?.userText).toBe("Coursera Ventures");
     expectCard(picked?.reply, "domains-");
@@ -117,7 +123,9 @@ describe("private path (Vox Media)", () => {
     const q1 = s.onboardingStep(ev("answer_questions"), NOW);
     expect(q1?.userText).toBe("Answer 4 questions");
     const card1 = expectCard(q1?.reply, "question-1-");
-    expect(buttons(card1).map((b) => b.label)).toEqual(["US only", "US and EU", "US, EU and UK", "Global", "Skip"]);
+    expect(chipOptions(card1)).toEqual(["US only", "US and EU", "US, EU and UK", "Global"]);
+    expect(picker(card1)?.variant).toBe("mutuallyExclusive");
+    expect(buttons(card1).map((b) => b.label)).toEqual(["Continue", "Skip"]);
 
     const q2 = s.onboardingStep(ev("answer", { question: "1", value: "US and EU" }), NOW);
     expect(q2?.userText).toBe("US and EU");
@@ -126,16 +134,15 @@ describe("private path (Vox Media)", () => {
     const q3 = s.onboardingStep(ev("answer", { question: "2", value: "Media and publishing" }), NOW);
     const card3 = expectCard(q3?.reply, "question-3-");
     expect(chipOptions(card3)).toEqual(["FTC", "FCC", "European Commission", "Ofcom", "State attorneys general", "Not sure"]);
+    expect(picker(card3)?.variant).toBe("multipleSelection");
+    expect(buttons(card3).map((b) => b.label)).toEqual(["Continue", "Skip"]);
     expect(JSON.stringify(card3)).toContain("Which regulators does Vox Media deal with? Pick any.");
 
     const q4 = s.onboardingStep(ev("confirm_regulators", { regulators: ["FTC", "European Commission"] }), NOW);
     expect(q4?.userText).toBe("FTC, European Commission");
-    expect(buttons(expectCard(q4?.reply, "question-4-")).map((b) => b.label)).toEqual([
-      "Under 250",
-      "250–1,000",
-      "1,000+",
-      "Skip",
-    ]);
+    const card4 = expectCard(q4?.reply, "question-4-");
+    expect(chipOptions(card4)).toEqual(["Under 250", "250–1,000", "1,000+"]);
+    expect(buttons(card4).map((b) => b.label)).toEqual(["Continue", "Skip"]);
 
     const done = s.onboardingStep(ev("answer", { question: "4", value: "1,000+" }), NOW);
     const playback = textOf(done?.reply);
